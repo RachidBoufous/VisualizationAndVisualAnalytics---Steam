@@ -1,0 +1,85 @@
+﻿dataset,field,dtype,total_rows,available_values,missing_or_empty_values,coverage_pct,distinct_values,nested_field,example
+original,appID,str,124146,124146,0,100.0,124146.0,False,2539430
+original,name,str,124146,124145,1,100.0,122974.0,False,Black Dragon Mage Playtest
+original,release_date,str,124146,124146,0,100.0,5113.0,False,"Aug 1, 2023"
+original,estimated_owners,str,124146,124146,0,100.0,14.0,False,0 - 0
+original,peak_ccu,int64,124146,124146,0,100.0,1110.0,False,0
+original,required_age,int64,124146,124146,0,100.0,15.0,False,0
+original,price,float64,124146,124146,0,100.0,944.0,False,0.0
+original,dlc_count,int64,124146,124146,0,100.0,117.0,False,0
+original,detailed_description,str,124146,115718,8428,93.21,115137.0,False,"Springtime, April: when the cherry trees come into full bloom. The protagonist Yukinari Sanada has r..."
+original,short_description,str,124146,115831,8315,93.3,114560.0,False,"Spring has come, and our protagonist, Yukinari, returns home after 7 years. Between his second cousi..."
+original,supported_languages,object,124146,115759,8387,93.24,,True,['English']
+original,full_audio_languages,object,124146,50518,73628,40.69,,True,['Korean']
+original,reviews,str,124146,12124,112022,9.77,11935.0,False,“And this is the very reason why I believe Fantasy General 2: Invasion has not only tremendous stayi...
+original,header_image,str,124146,124065,81,99.93,123956.0,False,https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2539430/header.jpg?t=1699268702
+original,website,str,124146,50065,74081,40.33,40005.0,False,http://mangagamer.org/supipara
+original,support_url,str,124146,54749,69397,44.1,35778.0,False,http://mangagamer.com
+original,support_email,str,124146,101737,22409,81.95,61376.0,False,support@mangagamer.com
+original,windows,bool,124146,124146,0,100.0,2.0,False,True
+original,mac,bool,124146,124146,0,100.0,2.0,False,False
+original,linux,bool,124146,124146,0,100.0,2.0,False,False
+original,metacritic_score,int64,124146,124146,0,100.0,73.0,False,0
+original,metacritic_url,str,124146,4257,119889,3.43,4162.0,False,https://www.metacritic.com/game/pc/fantasy-general-ii?ftag=MCD-06-10aaa1f
+original,user_score,int64,124146,124146,0,100.0,31.0,False,0
+original,positive,int64,124146,124146,0,100.0,5541.0,False,0
+original,negative,int64,124146,124146,0,100.0,2725.0,False,0
+original,score_rank,str,124146,40,124106,0.03,4.0,False,99
+original,achievements,int64,124146,124146,0,100.0,448.0,False,0
+original,recommendations,int64,124146,124146,0,100.0,5334.0,False,0
+original,notes,str,124146,22868,101278,18.42,19101.0,False,The game includes the following elements. 1. General Mature Content : Revealing outfits; sexual stim...
+original,average_playtime_forever,int64,124146,124146,0,100.0,3037.0,False,0
+original,average_playtime_2weeks,int64,124146,124146,0,100.0,993.0,False,0
+original,median_playtime_forever,int64,124146,124146,0,100.0,2511.0,False,0
+original,median_playtime_2weeks,int64,124146,124146,0,100.0,993.0,False,0
+original,developers,object,124146,115709,8437,93.2,,True,['minori']
+original,publishers,object,124146,115313,8833,92.88,,True,['MangaGamer']
+original,categories,object,124146,115186,8960,92.78,,True,"['Single-player', 'Steam Trading Cards', 'Steam Cloud', 'Family Sharing']"
+original,genres,object,124146,115727,8419,93.22,,True,['Adventure']
+original,tags,object,124146,0,124146,0.0,,False,
+original,screenshots,object,124146,118123,6023,95.15,,True,['https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2539430/ss_7d9504b958d0b143d053...
+original,movies,object,124146,0,124146,0.0,,False,
+original,packages,str,124146,124146,0,100.0,97996.0,False,[]
+full,appID,string,124146,124146,0,100.0,124146.0,False,2539430
+full,name,string,124146,124145,1,100.0,122974.0,False,Black Dragon Mage Playtest
+full,release_date,datetime64[us],124146,124146,0,100.0,5113.0,False,2023-08-01 00:00:00
+full,release_year,Int64,124146,124146,0,100.0,30.0,False,2023
+full,source_positive,int64,124146,124146,0,100.0,5541.0,False,0
+full,source_negative,int64,124146,124146,0,100.0,2725.0,False,0
+full,source_reviews,int64,124146,124146,0,100.0,5907.0,False,0
+full,source_zero_reviews,bool,124146,124146,0,100.0,2.0,False,True
+full,source_count_missing,bool,124146,124146,0,100.0,1.0,False,False
+full,genre_list,object,124146,115727,8419,93.22,,True,['Adventure']
+full,genre_count,int64,124146,124146,0,100.0,14.0,False,0
+full,likely_playtest,boolean,124146,124146,0,100.0,2.0,False,True
+full,is_primary_population,boolean,124146,124146,0,100.0,2.0,False,False
+full,review_stratum,string,124146,124146,0,100.0,5.0,False,0 reviews
+full,source_price,float64,124146,124146,0,100.0,944.0,False,0.0
+enriched,appID,string,15000,15000,0,100.0,15000.0,False,2402170
+enriched,name,string,15000,15000,0,100.0,14979.0,False,Veggie Quest: The Puzzle Game
+enriched,release_date,datetime64[us],15000,15000,0,100.0,1795.0,False,2024-01-23 00:00:00
+enriched,release_year,Int64,15000,15000,0,100.0,5.0,False,2024
+enriched,genre_list,object,15000,13640,1360,90.93,,True,"['Indie', 'Simulation']"
+enriched,genre_count,int64,15000,15000,0,100.0,12.0,False,2
+enriched,likely_playtest,boolean,15000,15000,0,100.0,2.0,False,False
+enriched,is_primary_population,boolean,15000,15000,0,100.0,2.0,False,True
+enriched,review_stratum,string,15000,15000,0,100.0,5.0,False,10-99
+enriched,sample_weight,float64,15000,15000,0,100.0,25.0,False,6.620689655172414
+enriched,source_reviews,int64,15000,15000,0,100.0,1141.0,False,55
+enriched,source_positive,int64,15000,15000,0,100.0,1063.0,False,52
+enriched,source_negative,int64,15000,15000,0,100.0,579.0,False,3
+enriched,source_zero_reviews,bool,15000,15000,0,100.0,2.0,False,False
+enriched,source_count_missing,bool,15000,15000,0,100.0,1.0,False,False
+enriched,store_is_free,object,15000,14956,44,99.71,2.0,False,False
+enriched,current_price_usd,float64,15000,13447,1553,89.65,274.0,False,19.99
+enriched,reviews_status,str,15000,15000,0,100.0,2.0,False,success
+enriched,has_valid_api_reviews,boolean,15000,15000,0,100.0,2.0,False,True
+enriched,api_reviews,Int64,15000,14957,43,99.71,898.0,False,48
+enriched,api_positive,Int64,15000,14957,43,99.71,852.0,False,44
+enriched,api_negative,Int64,15000,14957,43,99.71,416.0,False,4
+enriched,api_rating_count,Int64,15000,14957,43,99.71,898.0,False,48
+enriched,api_positive_pct,Float64,15000,9745,5255,64.97,1764.0,False,91.66666666666667
+enriched,api_has_any_reviews,boolean,15000,14957,43,99.71,2.0,False,True
+enriched,source_price,float64,15000,15000,0,100.0,446.0,False,12.99
+enriched,store_status,str,15000,15000,0,100.0,2.0,False,success
+enriched,current_players_snapshot,Int64,15000,14465,535,96.43,294.0,False,0

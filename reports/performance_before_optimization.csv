@@ -1,0 +1,38 @@
+scope,run,operation,seconds
+Dataset,1,Read Parquet,0.27809
+Research 2021-2024,1,Filter release years,0.019109
+Research 2021-2024,1,Build genre memberships,0.151721
+Research 2021-2024,1,Calculate genre leaderboard,0.081031
+Research 2021-2024,1,Genre overlap matrix,0.942254
+Research 2021-2024,1,Connected genre ranking,0.369803
+Research 2021-2024,1,Select genre games,0.315258
+Research 2021-2024,1,Annual genre growth,0.363389
+Research 2021-2024,1,Developer specialization,0.525796
+Research 2021-2024,1,Publisher specialization,0.463211
+Research 2021-2024,2,Filter release years,0.020383
+Research 2021-2024,2,Build genre memberships,0.161694
+Research 2021-2024,2,Calculate genre leaderboard,0.064288
+Research 2021-2024,2,Genre overlap matrix,0.634371
+Research 2021-2024,2,Connected genre ranking,0.342306
+Research 2021-2024,2,Select genre games,0.278623
+Research 2021-2024,2,Annual genre growth,0.304198
+Research 2021-2024,2,Developer specialization,0.446456
+Research 2021-2024,2,Publisher specialization,0.436918
+Full history,1,Filter release years,0.032821
+Full history,1,Build genre memberships,0.285495
+Full history,1,Calculate genre leaderboard,0.117936
+Full history,1,Genre overlap matrix,1.542931
+Full history,1,Connected genre ranking,0.839327
+Full history,1,Select genre games,0.678289
+Full history,1,Annual genre growth,0.660518
+Full history,1,Developer specialization,0.798325
+Full history,1,Publisher specialization,0.757225
+Full history,2,Filter release years,0.023185
+Full history,2,Build genre memberships,0.211449
+Full history,2,Calculate genre leaderboard,0.098848
+Full history,2,Genre overlap matrix,1.179663
+Full history,2,Connected genre ranking,0.738534
+Full history,2,Select genre games,0.629833
+Full history,2,Annual genre growth,0.654459
+Full history,2,Developer specialization,0.980786
+Full history,2,Publisher specialization,1.000248

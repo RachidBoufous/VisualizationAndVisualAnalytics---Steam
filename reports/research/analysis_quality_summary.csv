@@ -1,0 +1,7 @@
+metric,games,share_of_sample_pct
+All sampled records,15000,100.0
+Likely non-Playtest records,13670,91.13333333333333
+Primary analysis records (2021–2024),11071,73.80666666666667
+Primary records with clean current price,10899,72.66
+Primary records with API review count,11037,73.58
+Primary records with current player count,11065,73.76666666666667

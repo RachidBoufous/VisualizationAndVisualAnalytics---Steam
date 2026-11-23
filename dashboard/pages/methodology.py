@@ -1,0 +1,824 @@
+
+"""
+SteamScope — Behind the Data
+
+Explores:
+- Dataset provenance and preparation
+- Source population and API coverage
+- Sampling reliability and blockbuster omissions
+- Original source vs Reviews API discrepancies
+- 2025 review-data anomaly
+
+The statistics are computed from prepared game-level data.
+"""
+
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
+
+from core.data import load_full_games, load_enriched_games
+from components.ui import page_intro, download_table
+
+
+# ============================================================
+# 1. LOAD DATA
+# ============================================================
+
+page_intro(
+    title="Behind the Data",
+    question=(
+        "How reliable are the Steam visibility findings, "
+        "and how do data quality, sampling, and measurement "
+        "differences affect their interpretation?"
+    ),
+    source="Original Steam dataset and enriched Steam APIs",
+    scope="Data quality across 2021–2025",
+)
+
+full = load_full_games()
+enriched = load_enriched_games()
+
+years = sorted(
+    int(y)
+    for y in st.session_state.get("selected_years", [])
+)
+
+if not years:
+    st.warning("Select at least one release cohort.")
+    st.stop()
+
+# Normalize types without changing cached data.
+full = full.copy()
+enriched = enriched.copy()
+
+for frame in (full, enriched):
+    frame["year"] = pd.to_numeric(
+        frame["release_year"], errors="coerce"
+    )
+    frame["likely_playtest"] = (
+        frame["likely_playtest"].fillna(False).astype(bool)
+    )
+    frame["source_reviews"] = pd.to_numeric(
+        frame["source_reviews"], errors="coerce"
+    )
+
+enriched["api_reviews"] = pd.to_numeric(
+    enriched["api_reviews"], errors="coerce"
+)
+
+enriched["sample_weight"] = pd.to_numeric(
+    enriched["sample_weight"], errors="coerce"
+)
+
+enriched["current_price_usd"] = pd.to_numeric(
+    enriched["current_price_usd"], errors="coerce"
+)
+
+enriched["has_valid_api_reviews"] = (
+    enriched["has_valid_api_reviews"]
+    .fillna(False)
+    .astype(bool)
+)
+
+
+# ============================================================
+# 2. DATASET PROVENANCE AND PIPELINE
+# ============================================================
+
+st.subheader("1. From Raw Data to Analytical Evidence")
+
+st.markdown(
+    "This project combines an existing Steam game dataset "
+    "with additional Steam Store and Reviews API observations. "
+    "Different research questions require different data scopes."
+)
+
+a, b, c = st.columns(3)
+
+a.metric(
+    "Original records",
+    f"{len(full):,}",
+)
+
+b.metric(
+    "Enriched sample",
+    f"{len(enriched):,}",
+)
+
+c.metric(
+    "Primary research population",
+    f"{int(full['is_primary_population'].sum()):,}",
+)
+
+st.markdown("#### Data preparation pipeline")
+
+with st.container(border=True):
+    st.markdown(
+        "**Original Steam game dataset** — game IDs, "
+        "release dates, genres, original review counts"
+    )
+
+    st.markdown("↓ Cleaning, type conversion and validation")
+
+    st.markdown(
+        "**Prepared full population** — release cohorts, "
+        "Playtest flags, normalized genres, review strata"
+    )
+
+    st.markdown("↓ Stratified sample and API enrichment")
+
+    st.markdown(
+        "**15,000 enriched games** — Store prices, "
+        "Reviews API measurements, availability indicators"
+    )
+
+    st.markdown("↓ Statistical validation and visual analytics")
+
+    st.markdown(
+        "**SteamScope** — population-based market analysis "
+        "and clearly labeled enriched-sample investigations"
+    )
+
+st.markdown(
+    "**Original dataset:** "
+    "[FronkonGames / Steam Games Dataset]"
+    "(https://huggingface.co/datasets/FronkonGames/"
+    "steam-games-dataset)"
+)
+
+st.caption(
+    "The original source and enriched API observations "
+    "are separate snapshots. Exact collection timestamps "
+    "should be documented in the project README."
+)
+
+st.divider()
+
+
+# ============================================================
+# 3. POPULATION AND DATA COVERAGE
+# ============================================================
+
+st.subheader("2. Data Availability Explorer")
+
+st.markdown(
+    "Explore the size of the Steam release cohorts and "
+    "the availability of enriched metadata."
+)
+
+population = full.loc[
+    full["year"].isin(years)
+].copy()
+
+sample = enriched.loc[
+    enriched["year"].isin(years)
+].copy()
+
+population_summary = (
+    population.groupby("year")
+    .agg(
+        all_records=("appID", "size"),
+        likely_playtests=("likely_playtest", "sum"),
+    )
+    .reset_index()
+)
+
+population_summary["nonplaytest_games"] = (
+    population_summary["all_records"]
+    - population_summary["likely_playtests"]
+)
+
+sample_summary = (
+    sample.groupby("year")
+    .agg(
+        sampled_games=("appID", "size"),
+        valid_api=("has_valid_api_reviews", "sum"),
+        prices_available=(
+            "current_price_usd",
+            lambda x: int(x.notna().sum())
+        ),
+    )
+    .reset_index()
+)
+
+sample_summary["api_coverage_pct"] = (
+    100
+    * sample_summary["valid_api"]
+    / sample_summary["sampled_games"]
+)
+
+sample_summary["price_coverage_pct"] = (
+    100
+    * sample_summary["prices_available"]
+    / sample_summary["sampled_games"]
+)
+
+coverage = population_summary.merge(
+    sample_summary,
+    on="year",
+    how="left",
+    validate="one_to_one",
+)
+
+coverage["year"] = coverage["year"].astype(int)
+
+left, right = st.columns(2)
+
+with left:
+    population_long = coverage.melt(
+        id_vars="year",
+        value_vars=["nonplaytest_games", "likely_playtests"],
+        var_name="Record type",
+        value_name="Games",
+    )
+
+    fig_pop = px.bar(
+        population_long,
+        x="year",
+        y="Games",
+        color="Record type",
+        barmode="stack",
+        title="How many games are in each release cohort?",
+        color_discrete_map={
+            "nonplaytest_games": "#58A6D9",
+            "likely_playtests": "#E58C62",
+        },
+    )
+
+    fig_pop.update_layout(
+        height=420,
+        xaxis_title="Release year",
+    )
+    fig_pop.update_xaxes(type="category")
+
+    st.plotly_chart(fig_pop, width="stretch")
+
+with right:
+    coverage_long = coverage.melt(
+        id_vars="year",
+        value_vars=[
+            "api_coverage_pct",
+            "price_coverage_pct",
+        ],
+        var_name="Coverage metric",
+        value_name="Coverage (%)",
+    )
+
+    fig_coverage = px.line(
+        coverage_long,
+        x="year",
+        y="Coverage (%)",
+        color="Coverage metric",
+        markers=True,
+        title="How complete is the enriched metadata?",
+    )
+
+    fig_coverage.update_layout(
+        height=420,
+        yaxis_range=[0, 105],
+        xaxis_title="Release year",
+    )
+    fig_coverage.update_xaxes(
+        tickmode="array",
+        tickvals=years,
+    )
+
+    st.plotly_chart(fig_coverage, width="stretch")
+
+st.caption(
+    "API and price coverage are calculated among enriched "
+    "sample records, including likely Playtests. They do "
+    "not describe API coverage of the full Steam population."
+)
+
+with st.expander("View data availability statistics"):
+    st.dataframe(
+        coverage.round(2),
+        hide_index=True,
+        width="stretch",
+    )
+
+    download_table(
+        coverage,
+        "steamscope_data_coverage.csv",
+        "methodology_coverage_download",
+    )
+
+st.divider()
+
+
+# ============================================================
+# 4. SAMPLING RELIABILITY
+# ============================================================
+
+st.subheader("3. How Reliable Is the Enriched Sample?")
+
+st.markdown(
+    "A stratified sample can reproduce category proportions "
+    "while still missing extremely influential observations."
+)
+
+# Compare the same release cohorts, excluding likely
+# Playtests from both the census and the sampled data.
+population_main = full.loc[
+    full["year"].isin(years)
+    & ~full["likely_playtest"]
+].copy()
+
+sample_main = enriched.loc[
+    enriched["year"].isin(years)
+    & ~enriched["likely_playtest"]
+].copy()
+
+audit_rows = []
+
+for year in years:
+    pop_year = population_main.loc[
+        population_main["year"].eq(year)
+    ]
+
+    sample_year = sample_main.loc[
+        sample_main["year"].eq(year)
+    ]
+
+    actual_reviews = float(
+        pop_year["source_reviews"].sum()
+    )
+
+    valid_weighted = sample_year.loc[
+        sample_year["source_reviews"].notna()
+        & sample_year["sample_weight"].notna()
+        & sample_year["sample_weight"].gt(0)
+    ]
+
+    estimated_reviews = float(
+        (
+            valid_weighted["source_reviews"]
+            * valid_weighted["sample_weight"]
+        ).sum()
+    )
+
+    estimated_pct = (
+        100 * estimated_reviews / actual_reviews
+        if actual_reviews > 0
+        else np.nan
+    )
+
+    audit_rows.append({
+        "Year": year,
+        "Population games": len(pop_year),
+        "Sampled games": len(sample_year),
+        "Actual source reviews": actual_reviews,
+        "Weighted sample estimate": estimated_reviews,
+        "Estimate / actual (%)": estimated_pct,
+    })
+
+sampling_audit = pd.DataFrame(audit_rows)
+
+fig_sampling = px.bar(
+    sampling_audit,
+    x="Year",
+    y="Estimate / actual (%)",
+    text_auto=".1f",
+    color_discrete_sequence=["#58A6D9"],
+    title="How closely does the weighted sample reproduce review totals?",
+)
+
+fig_sampling.add_hline(
+    y=100,
+    line_dash="dash",
+    line_color="#25B8A5",
+    annotation_text="Exact agreement",
+)
+
+fig_sampling.update_layout(
+    height=450,
+    yaxis_title="Weighted estimate / actual reviews (%)",
+)
+fig_sampling.update_xaxes(type="category")
+
+st.plotly_chart(fig_sampling, width="stretch")
+
+st.caption(
+    "The numerator uses original-source review counts "
+    "in the enriched sample, multiplied by sampling weights. "
+    "The denominator uses original-source reviews from "
+    "the complete non-Playtest cohort. Values above 100% "
+    "indicate overestimation, not extra reviews."
+)
+
+# ------------------------------------------------------------
+# 2024 blockbuster coverage
+# ------------------------------------------------------------
+
+st.markdown("#### Case study: Missing 2024 blockbusters")
+
+top_2024 = (
+    full.loc[
+        full["year"].eq(2024)
+        & ~full["likely_playtest"]
+    ]
+    .sort_values(
+        ["source_reviews", "appID"],
+        ascending=[False, True],
+    )
+    .head(12)
+    .copy()
+)
+
+sample_ids = set(
+    enriched["appID"].astype(str)
+)
+
+top_2024["In enriched sample"] = (
+    top_2024["appID"].astype(str).isin(sample_ids)
+)
+
+covered_top12 = int(
+    top_2024["In enriched sample"].sum()
+)
+
+top_review_share = (
+    100
+    * top_2024["source_reviews"].sum()
+    / full.loc[
+        full["year"].eq(2024)
+        & ~full["likely_playtest"],
+        "source_reviews",
+    ].sum()
+)
+
+a, b = st.columns(2)
+
+a.metric(
+    "Top 12 games represented in sample",
+    f"{covered_top12} / 12",
+)
+
+b.metric(
+    "Reviews captured by those 12 games",
+    f"{top_review_share:.2f}%",
+)
+
+with st.expander("Inspect the 12 most-reviewed 2024 games"):
+    st.dataframe(
+        top_2024[
+            [
+                "appID",
+                "name",
+                "source_reviews",
+                "In enriched sample",
+            ]
+        ],
+        hide_index=True,
+        width="stretch",
+    )
+
+st.warning(
+    "Sample weights cannot fully correct for an extreme "
+    "upper tail when influential games are absent from "
+    "the sample. Therefore, our primary concentration "
+    "analysis uses the original full population."
+)
+
+st.dataframe(
+    sampling_audit.round(2),
+    hide_index=True,
+    width="stretch",
+)
+
+download_table(
+    sampling_audit,
+    "steamscope_sampling_audit.csv",
+    "methodology_sampling_download",
+)
+
+st.divider()
+
+
+# ============================================================
+# 5. ORIGINAL SOURCE VS REVIEWS API
+# ============================================================
+
+st.subheader("4. Do the Two Review Sources Agree?")
+
+st.markdown(
+    "The original dataset and the Steam Reviews API "
+    "can report different review totals for the same game."
+)
+
+matched = sample_main.loc[
+    sample_main["has_valid_api_reviews"]
+    & sample_main["source_reviews"].notna()
+    & sample_main["api_reviews"].notna()
+    & sample_main["source_reviews"].ge(0)
+    & sample_main["api_reviews"].ge(0)
+].copy()
+
+if matched.empty:
+    st.info(
+        "No matching valid review observations are "
+        "available for the selected years."
+    )
+else:
+    matched["source_log"] = np.log10(
+        1 + matched["source_reviews"]
+    )
+
+    matched["api_log"] = np.log10(
+        1 + matched["api_reviews"]
+    )
+
+    matched["Cohort"] = (
+        matched["year"].astype(int).astype(str)
+    )
+
+    status_disagreement = (
+        matched["source_reviews"].eq(0)
+        != matched["api_reviews"].eq(0)
+    )
+
+    disagreement_pct = (
+        100 * status_disagreement.mean()
+    )
+
+    a, b = st.columns(2)
+
+    a.metric(
+        "Games with valid paired observations",
+        f"{len(matched):,}",
+    )
+
+    b.metric(
+        "Disagreement on zero-review status",
+        f"{disagreement_pct:.2f}%",
+    )
+
+    fig_compare = px.scatter(
+        matched,
+        x="source_log",
+        y="api_log",
+        color="Cohort",
+        hover_name="name",
+        custom_data=[
+            "appID",
+            "source_reviews",
+            "api_reviews",
+        ],
+        opacity=0.55,
+        render_mode="webgl",
+        title="Original versus API review counts",
+        labels={
+            "source_log": "log10(1 + original reviews)",
+            "api_log": "log10(1 + API reviews)",
+        },
+    )
+
+    maximum_log = float(
+        max(
+            matched["source_log"].max(),
+            matched["api_log"].max(),
+        )
+    )
+
+    fig_compare.add_trace(
+        go.Scatter(
+            x=[0, maximum_log],
+            y=[0, maximum_log],
+            mode="lines",
+            line=dict(
+                color="#E58C62",
+                dash="dash",
+                width=2,
+            ),
+            name="Exact agreement",
+            hoverinfo="skip",
+        )
+    )
+
+    fig_compare.update_layout(
+        height=560,
+        xaxis=dict(range=[0, maximum_log]),
+        yaxis=dict(range=[0, maximum_log]),
+    )
+
+    st.plotly_chart(
+        fig_compare,
+        width="stretch",
+    )
+
+    st.caption(
+        "Each dot represents one game with a valid API "
+        "observation. The diagonal represents equal review "
+        "counts. The axes are transformed to accommodate "
+        "zero values and extremely skewed counts."
+    )
+
+    with st.expander("Inspect source disagreements"):
+        differences = matched[
+            [
+                "appID",
+                "name",
+                "year",
+                "source_reviews",
+                "api_reviews",
+            ]
+        ].copy()
+
+        differences["Absolute difference"] = (
+            differences["source_reviews"]
+            - differences["api_reviews"]
+        ).abs()
+
+        differences = differences.sort_values(
+            "Absolute difference",
+            ascending=False,
+        )
+
+        st.dataframe(
+            differences.head(100),
+            hide_index=True,
+            width="stretch",
+        )
+
+        download_table(
+            differences,
+            "steamscope_review_disagreements.csv",
+            "methodology_api_download",
+        )
+
+st.divider()
+
+
+# ============================================================
+# 6. THE 2025 DATA ANOMALY
+# ============================================================
+
+st.subheader("5. Why Is 2025 Treated Differently?")
+
+st.markdown(
+    "Our earlier notebooks detected a discontinuity "
+    "in the source review data for the 2025 cohort. "
+    "This diagnostic shows monthly release counts "
+    "and zero-review rates, rather than assuming "
+    "the pattern reflects a real market change."
+)
+
+source_2025 = full.loc[
+    full["year"].eq(2025)
+    & ~full["likely_playtest"]
+].copy()
+
+source_2025["release_date"] = pd.to_datetime(
+    source_2025["release_date"],
+    errors="coerce",
+)
+
+source_2025 = source_2025.loc[
+    source_2025["release_date"].notna()
+].copy()
+
+if source_2025.empty:
+    st.info("No dated 2025 records are available.")
+else:
+    source_2025["month"] = (
+        source_2025["release_date"]
+        .dt.to_period("M")
+        .astype(str)
+    )
+
+    monthly = (
+        source_2025.groupby("month")
+        .agg(
+            games=("appID", "size"),
+            zero_pct=(
+                "source_reviews",
+                lambda x: 100 * x.eq(0).mean()
+            ),
+            median_reviews=("source_reviews", "median"),
+        )
+        .reset_index()
+    )
+
+    left, right = st.columns(2)
+
+    with left:
+        fig_2025_count = px.bar(
+            monthly,
+            x="month",
+            y="games",
+            title="2025 monthly release counts",
+            color_discrete_sequence=["#58A6D9"],
+        )
+
+        fig_2025_count.update_layout(
+            height=400,
+            xaxis_title="Release month",
+        )
+
+        st.plotly_chart(
+            fig_2025_count,
+            width="stretch",
+        )
+
+    with right:
+        fig_2025_zero = px.line(
+            monthly,
+            x="month",
+            y="zero_pct",
+            markers=True,
+            title="2025 monthly zero-review rate",
+        )
+
+        fig_2025_zero.update_layout(
+            height=400,
+            yaxis_range=[0, 100],
+            xaxis_title="Release month",
+            yaxis_title="Zero-review rate (%)",
+        )
+
+        st.plotly_chart(
+            fig_2025_zero,
+            width="stretch",
+        )
+
+    st.dataframe(
+        monthly.round(2),
+        hide_index=True,
+        width="stretch",
+    )
+
+    download_table(
+        monthly,
+        "steamscope_2025_diagnostic.csv",
+        "methodology_2025_download",
+    )
+
+st.warning(
+    "The 2025 anomaly requires source-level interpretation. "
+    "Newer games also have shorter review accumulation "
+    "periods. The monthly plots alone cannot distinguish "
+    "a coverage problem from genuine cohort-age effects. "
+    "We exclude 2025 from our primary attention trends."
+)
+
+st.divider()
+
+
+# ============================================================
+# 7. METHODS AND REPRODUCIBILITY
+# ============================================================
+
+st.subheader("6. Definitions and Research Limitations")
+
+with st.expander("Data preparation decisions", expanded=True):
+    st.markdown("""
+    - Parse and validate Steam release dates.
+    - Preserve game IDs and flag duplicate records.
+    - Derive original-source review totals from positive
+      and negative review counts.
+    - Normalize multi-label genre arrays.
+    - Flag likely Playtests using a title-based heuristic.
+    - Match the enriched observations by Steam appID.
+    - Preserve API failures as missing observations,
+      rather than automatically treating them as zero.
+    - Reconstruct sampling weights by release cohort
+      and original-review stratum.
+    - Use the full population for primary inequality
+      and concentration findings.
+    """)
+
+with st.expander("Interpretation limits"):
+    st.markdown("""
+    **Reviews are not sales.** We do not observe
+    actual Steam impressions, purchases, or revenue.
+
+    **Cohort age matters.** Games released earlier
+    have had longer to accumulate reviews.
+
+    **Review sources differ.** API counts and original
+    dataset counts are separate measurements.
+
+    **Current price is not launch price.** Price
+    relationships are observational.
+
+    **Genre labels overlap.** Genre-based populations
+    are not mutually exclusive.
+
+    **Sampling bias remains.** Weighting does not
+    recover missing blockbuster observations.
+
+    **2025 is diagnostically sensitive.** Our primary
+    attention conclusions focus on 2021–2024.
+
+    **Correlation is not causation.** The dashboard
+    does not demonstrate that more releases caused
+    lower visibility for individual games.
+    """)
+
+st.caption(
+    "SteamScope | Behind the Data | "
+    "Population, sampling, and source-quality diagnostics"
+)

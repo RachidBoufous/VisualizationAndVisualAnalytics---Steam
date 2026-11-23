@@ -1,0 +1,9 @@
+finding,evidence,data_source,assessment,dashboard_chart,main_limitation
+Steam release growth,"10,394 to 18,074 non-Playtest records",Original dataset,Strong descriptive,Annual release bars,Dataset coverage
+Increasing zero-review prevalence,"17.87% to 31.18%, 2021–2024",Original dataset,Qualified descriptive,Annual zero-review trend,Cohort age and review coverage
+Extreme attention inequality,2024 top 1% captured 82.13% of reviews,Original dataset,Strong descriptive,Review share distribution,Reviews are a proxy for attention
+Inequality beyond blockbusters,2024 Gini remains 0.914 after top 1% removal,Original dataset,Strong descriptive,Before/after concentration,Exclusions change the population
+Enriched sample upper-tail bias,2024 sample captured 46.42% of review total,Original + enriched sample,Verified limitation,Population vs sample comparison,Missing blockbuster titles
+Price and review attention,Positive year- and genre-adjusted association,"Enriched sample, 2021–2024",Exploratory association,Price vs review distribution,Noncausal; upper-tail sampling bias
+Price and player reception,Higher price does not consistently imply higher positivity,Steam Reviews API sample,Exploratory descriptive,Positivity by price and review threshold,Review-count selection and genre mix
+2025 review-data anomaly,Review-data coverage discontinuity in June 2025,Original + enriched sample,Verified data-quality warning,Coverage warning / diagnostic,2025 review trends not directly comparable

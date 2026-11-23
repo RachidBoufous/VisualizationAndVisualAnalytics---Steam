@@ -1,0 +1,30 @@
+# Python environments and local settings
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python, Jupyter, and tooling caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local snapshots, collection state, and backups
+/data/raw/
+/data/cache/
+/dashboard/backups/
+/archive/
+/collection/
+
+# Local editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

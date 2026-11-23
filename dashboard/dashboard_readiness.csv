@@ -1,0 +1,5 @@
+section,records,source,visualization,status
+Market growth,4,Full original population,Release bars + zero-review trend,Ready
+Attention inequality,4,Full original population,100% stacked review-share bars,Ready
+Genre visibility,32,Full original population,Genre × year heatmap,Ready
+Price and reception,5,Weighted enriched sample,Review presence vs positivity,Ready

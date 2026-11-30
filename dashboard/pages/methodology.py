@@ -770,7 +770,81 @@ st.divider()
 # 7. METHODS AND REPRODUCIBILITY
 # ============================================================
 
-st.subheader("6. Definitions and Research Limitations")
+# These findings summarize the validated, fixed research scope.
+st.subheader("6. Research Questions and Key Findings")
+
+st.caption(
+    "Validated findings below use the 2021–2024 research period and "
+    "exclude likely Playtests. They summarize the original source snapshot "
+    "unless the enriched sample is explicitly identified. These fixed "
+    "findings do not change with the global release-year filter."
+)
+
+with st.expander("How did releases and review activity change?", expanded=True):
+    st.markdown("""
+    The number of non-Playtest releases rose from **10,394 in 2021**
+    to **18,074 in 2024**. The share with zero recorded reviews rose
+    from **17.87%** to **31.18%** across those cohorts.
+
+    These are descriptive snapshot comparisons. Older cohorts have had
+    more time to accumulate reviews, and recorded reviews are an indirect
+    measure of attention. The comparison does not establish causation.
+    """)
+
+with st.expander("How concentrated were recorded reviews?"):
+    st.markdown("""
+    In the **2024** non-Playtest cohort, the highest-reviewed **1% of
+    games accounted for 82.13% of recorded reviews**. The Gini coefficient
+    was **0.979**. After removing the top 1% of games, it remained **0.914**
+    among the remaining games.
+
+    Top-share calculations use fractional weighting at the boundary.
+    Exclusion removes whole games and changes the population being compared.
+    """)
+
+with st.expander("How do genres and price relate to reviews?"):
+    st.markdown("""
+    Genre comparisons show differences in recorded-review distributions.
+    Games can carry several genre labels, so groups overlap. Explore the
+    sizes and year-specific results on **Genre Research**.
+
+    In the enriched 2021–2024 sample, the recorded analysis found a
+    positive association between price and review activity after accounting
+    for release year and genre. Higher price did not consistently imply
+    higher review positivity. These are exploratory associations, and current
+    prices, missing API observations, and sample coverage limit interpretation.
+    """)
+
+with st.expander("How reliable are the findings?"):
+    st.markdown("""
+    The enriched sample misses some highly reviewed games. Its weighted
+    estimate captured **46.42%** of the original-source review total in
+    the 2024 non-Playtest cohort. This limits sample-based estimates of
+    review concentration. A 2025 review-data discontinuity also requires
+    caution, so the primary attention findings focus on 2021–2024.
+    """)
+
+st.divider()
+
+st.subheader("7. Technologies and Project Stack")
+st.markdown("""
+| Technology | Role in SteamScope |
+|---|---|
+| **Python** | Data preparation, analysis, validation, and application logic. |
+| **Streamlit** | Dashboard pages, filters, tables, and interaction state. |
+| **Plotly** | Interactive charts and linked selections. |
+| **Pandas and NumPy** | Data manipulation and numerical calculations. |
+| **Jupyter Notebook** | Exploratory analysis, validation, and research documentation. |
+| **Parquet and PyArrow** | Storage and reading of prepared datasets. |
+| **SQLite and Steam APIs** | Local storage of collection results and additional Store and Reviews observations. |
+| **Matplotlib and Seaborn** | Research figures and statistical visualizations. |
+| **Git, Ruff, and Bash** | Version control, static checks, and validation scripts. |
+| **Material Symbols and CSS** | Navigation icons and dashboard styling. |
+""")
+
+st.divider()
+
+st.subheader("8. Definitions and Research Limitations")
 
 with st.expander("Data preparation decisions", expanded=True):
     st.markdown("""

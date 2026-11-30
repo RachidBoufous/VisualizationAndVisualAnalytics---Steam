@@ -49,13 +49,12 @@ COLORS = [
 ]
 
 page_intro(
-    title="Genre Lab",
+    title="Genre Research",
     question=(
-        "Which Steam genres have larger recorded-review "
-        "gaps, and how do their game distributions differ?"
+        "How do review counts differ across Steam genres?"
     ),
     source="Full original Steam population",
-    scope="Selected release cohorts, 2021–2024",
+    scope="Selected release cohorts; primary research focuses on 2021–2024",
 )
 
 years = sorted(
@@ -333,6 +332,15 @@ fig_heatmap = px.imshow(
     **heatmap_kwargs,
 )
 
+counts = (
+    visible_stats.pivot(index="genre", columns="release_year", values="games")
+    .reindex(index=selected_genres, columns=years)
+)
+fig_heatmap.update_traces(
+    customdata=counts.to_numpy(),
+    hovertemplate="Genre: %{y}<br>Year: %{x}<br>Value: %{z:.2f}<br>Games: %{customdata:,.0f}<extra></extra>",
+)
+
 fig_heatmap.update_layout(
     height=480,
     xaxis_title="Release year",
@@ -354,7 +362,8 @@ if is_gap:
 st.caption(
     "Each cell represents games carrying the indicated "
     "genre label in that release cohort. Genre labels "
-    "overlap, and comparisons are descriptive."
+    "overlap, and comparisons are descriptive. Hover to see the number "
+    "of games in each cell; small groups can produce unstable rates."
 )
 
 st.divider()
@@ -699,5 +708,5 @@ with st.expander("Definitions and limitations"):
     """)
 
 st.caption(
-    "SteamScope | Genre Lab | Full original population"
+    "SteamScope | Genre Research | Full original population"
 )

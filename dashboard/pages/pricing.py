@@ -1,6 +1,6 @@
 
 """
-SteamScope — Price & Reception Lab
+SteamScope — Price & Reviews Lab
 
 Research questions:
 1. How is current price associated with API review activity?
@@ -135,11 +135,10 @@ def build_price_summary(frame, rating_threshold):
 # ============================================================
 
 page_intro(
-    title="Price & Reception Lab",
+    title="Price & Reviews",
     question=(
-        "Do higher-priced games attract more recorded "
-        "reviews, and does greater review activity "
-        "correspond to better player reception?"
+        "How do review counts and positive ratings vary "
+        "across game prices?"
     ),
     source="Enriched Steam sample — Store and Reviews APIs",
     scope="Selected release cohorts, primarily 2021–2024",
@@ -776,5 +775,5 @@ with st.expander("Definitions and methodological limitations"):
     """)
 
 st.caption(
-    "SteamScope | Price & Reception Lab | Enriched sample"
+    "SteamScope | Price & Reviews | Enriched sample"
 )

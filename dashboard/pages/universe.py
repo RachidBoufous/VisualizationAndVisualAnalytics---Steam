@@ -1,6 +1,6 @@
 
 """
-SteamScope 2.0 — Steam Universe
+SteamScope 2.0 — Steam Catalog
 
 Interactive landing workspace:
     1. Select release years by clicking chart bars.
@@ -45,7 +45,7 @@ TEAL = "#25B8A5"
 ORANGE = "#E58C62"
 
 
-@st.cache_data(show_spinner="Loading Steam Universe...")
+@st.cache_data(show_spinner="Loading Steam Catalog...")
 def load_data():
     columns = [
         "appID", "name",
@@ -93,12 +93,11 @@ def genre_text(value):
 # 1. PAGE INITIALIZATION
 # ============================================================
 
-st.title("Steam Universe")
+st.title("Steam Catalog")
 
 st.markdown(
-    "**Explore the Steam catalog.** Discover release "
-    "patterns, genre distributions, standout titles, "
-    "and the games behind the numbers."
+    "**Guiding question:** What does the Steam catalog look like "
+    "across years, genres, and release dates?"
 )
 
 st.caption(
@@ -829,4 +828,4 @@ with st.expander("About the data and filters"):
       they may contain approximation or default dates.
     """)
 
-st.caption("SteamScope 2.0 | Steam Universe")
+st.caption("SteamScope 2.0 | Steam Catalog")

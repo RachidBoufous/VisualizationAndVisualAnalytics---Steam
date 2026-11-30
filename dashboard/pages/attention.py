@@ -1,6 +1,6 @@
 
 """
-SteamScope — Attention Atlas
+SteamScope — Review Concentration
 
 Explore review inequality across Steam release cohorts.
 
@@ -41,14 +41,13 @@ from components.game_details import (
 # ============================================================
 
 page_intro(
-    title="Attention Atlas",
+    title="Review Concentration",
     question=(
-        "How concentrated are Steam's recorded reviews, "
-        "and does inequality persist when blockbuster "
-        "games are removed?"
+        "How much of Steam's recorded review activity is concentrated "
+        "among a small number of games?"
     ),
     source="Original Steam dataset — full population",
-    scope="2021–2024 release cohorts",
+    scope="Selected release cohorts; primary research focuses on 2021–2024",
 )
 
 years = sorted(
@@ -75,7 +74,7 @@ with left:
     primary_year = st.selectbox(
         "Release cohort to investigate",
         options=years,
-        index=len(years) - 1,
+        index=years.index(2024) if 2024 in years else len(years) - 1,
     )
 
 with right:
@@ -183,17 +182,17 @@ c1.metric(
 
 c2.metric(
     f"Top {top_pct:g}% review share",
-    f"{baseline_top_share:.2f}%",
+    f"{baseline_top_share:.2f}%" if np.isfinite(baseline_top_share) else "Unavailable",
 )
 
 c3.metric(
     "Original Gini",
-    f"{baseline_gini:.3f}",
+    f"{baseline_gini:.3f}" if np.isfinite(baseline_gini) else "Unavailable",
 )
 
 c4.metric(
     "Gini after exclusion",
-    f"{remaining_gini:.3f}",
+    f"{remaining_gini:.3f}" if np.isfinite(remaining_gini) else "Unavailable",
 )
 
 st.caption(
@@ -202,6 +201,9 @@ st.caption(
     f"Excluded games accounted for "
     f"{removed_review_share:.2f}% of recorded reviews."
 )
+
+if not np.isfinite(baseline_gini) or not np.isfinite(remaining_gini):
+    st.info("Review concentration is unavailable when a cohort or remaining group has no recorded reviews.")
 
 if removed_n:
     st.info(
@@ -229,7 +231,7 @@ st.markdown(
 compare_years = st.multiselect(
     "Compare release cohorts",
     options=years,
-    default=years,
+    default=[year for year in years if 2021 <= year <= 2024] or [primary_year],
     help=(
         "Overlay the original distribution for each "
         "selected cohort."
@@ -634,6 +636,6 @@ with st.expander("Methodology and interpretation"):
     """)
 
 st.caption(
-    "SteamScope | Attention Atlas | Full original population"
+    "SteamScope | Review Concentration | Full original population"
 )
 2

@@ -1,6 +1,6 @@
 
 """
-SteamScope 2.0 — Genre Intelligence
+SteamScope 2.0 — Genre Analysis
 
 Interactive exploration:
 1. Clickable genre leaderboard
@@ -99,8 +99,8 @@ def comparison_metrics(frame):
 # PAGE AND DATA
 # ============================================================
 
-st.title("Genre Intelligence")
-with st.expander("How to use Genre Intelligence"):
+st.title("Genre Analysis")
+with st.expander("How to use Genre Analysis"):
     st.markdown("""
     **Start with a genre.**
 
@@ -123,9 +123,8 @@ with st.expander("How to use Genre Intelligence"):
     """)
 
 st.markdown(
-    "Explore Steam's genre landscape: **how many "
-    "games exist, how genre composition changes, "
-    "and how recorded review activity differs.**"
+    "**Guiding question:** How are Steam genres related, "
+    "and how have they changed over time?"
 )
 
 st.caption(
@@ -252,11 +251,11 @@ k1, k2, k3, k4 = st.columns(4)
 k1.metric("Games", f"{len(games):,}")
 k2.metric("Distinct genre labels", len(all_genres))
 k3.metric(
-    "Games with genre labels",
+    "Labeled games",
     f"{members['appID'].nunique():,}",
 )
 k4.metric(
-    "Game–genre associations",
+    "Genre associations",
     f"{len(members):,}",
 )
 
@@ -895,4 +894,4 @@ with st.expander("Methodology and limitations"):
       describe characteristics beyond gameplay mechanics.
     """)
 
-st.caption("SteamScope 2.0 | Genre Intelligence")
+st.caption("SteamScope 2.0 | Genre Analysis")

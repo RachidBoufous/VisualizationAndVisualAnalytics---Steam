@@ -288,7 +288,7 @@ def render_universe_trends(
 
             st.caption(
                 "Click a line marker to explore that "
-                "genre throughout Steam Universe. "
+                "genre throughout Steam Catalog. "
                 "Ranks are based on release counts "
                 "within each year, not player activity. "
                 "Labels may overlap; tied counts are "

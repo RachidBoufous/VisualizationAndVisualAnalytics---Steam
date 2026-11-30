@@ -137,9 +137,7 @@ def list_text(value):
 page_intro(
     title="Game Explorer",
     question=(
-        "What games are in Steam's catalog, "
-        "how are they distributed, and which titles "
-        "are behind the patterns?"
+        "Which games are behind the patterns in the Steam catalog?"
     ),
     source="Original Steam dataset — full population",
     scope="Selected release cohorts",
@@ -235,14 +233,14 @@ if drilldown_context is not None:
     )
 
     st.info(
-        "Opened from Steam Universe with: "
+        "Opened from Steam Catalog with: "
         f"Year: {source_year or 'All selected years'} | "
         f"Genre: {source_genre or 'All genres'} | "
         f"Month: {month_name}"
     )
 
     if st.button(
-        "← Back to Steam Universe (restore previous years)",
+        "← Back to Steam Catalog (restore previous years)",
         key="ex_back_to_universe",
         on_click=restore_universe_years,
     ):

@@ -27,11 +27,10 @@ from components.ui import page_intro, download_table
 # ============================================================
 
 page_intro(
-    title="Behind the Data",
+    title="Methodology",
     question=(
-        "How reliable are the Steam visibility findings, "
-        "and how do data quality, sampling, and measurement "
-        "differences affect their interpretation?"
+        "How were the data collected and analyzed, "
+        "and what are the limitations?"
     ),
     source="Original Steam dataset and enriched Steam APIs",
     scope="Data quality across 2021–2025",
@@ -150,8 +149,8 @@ st.markdown(
 
 st.caption(
     "The original source and enriched API observations "
-    "are separate snapshots. Exact collection timestamps "
-    "should be documented in the project README."
+    "are separate snapshots. Exact source and API collection times "
+    "have not been verified; comparisons use the available local snapshots."
 )
 
 st.divider()

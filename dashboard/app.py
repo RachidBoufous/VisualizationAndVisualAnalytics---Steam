@@ -27,7 +27,7 @@ from core.exploration_years import get_available_exploration_years
 
 st.set_page_config(
     page_title="SteamScope | Steam Visibility Analytics",
-    page_icon="🎮",
+    page_icon=":material/sports_esports:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -103,7 +103,7 @@ def reset_global_years():
 
 with st.sidebar:
 
-    st.markdown("## 🎮 SteamScope")
+    st.markdown("## SteamScope")
 
     st.caption(
         "Steam's Visibility Crisis: "
@@ -126,46 +126,46 @@ page_definitions = {
     "Explore Steam": [
         st.Page(
             "pages/universe.py",
-            title="Steam Universe",
-            icon="🌍",
+            title="Steam Catalog",
+            icon=":material/public:",
             default=True,
         ),
         st.Page(
             "pages/explorer.py",
             title="Game Explorer",
-            icon="🔎",
+            icon=":material/search:",
         ),
         st.Page(
             "pages/genre_intelligence.py",
-            title="Genre Intelligence",
-            icon="🧩",
+            title="Genre Analysis",
+            icon=":material/hub:",
         ),
     ],
     "Research & Insights": [
         st.Page(
             "pages/overview.py",
-            title="Market Pulse",
-            icon="📊",
+            title="Market Overview",
+            icon=":material/bar_chart:",
         ),
         st.Page(
             "pages/attention.py",
-            title="Attention Atlas",
-            icon="🎯",
+            title="Review Concentration",
+            icon=":material/track_changes:",
         ),
         st.Page(
             "pages/genres.py",
             title="Genre Research",
-            icon="📈",
+            icon=":material/show_chart:",
         ),
         st.Page(
             "pages/pricing.py",
-            title="Price & Reception",
-            icon="💰",
+            title="Price & Reviews",
+            icon=":material/sell:",
         ),
         st.Page(
             "pages/methodology.py",
             title="Methodology",
-            icon="📖",
+            icon=":material/menu_book:",
         ),
     ],
 }

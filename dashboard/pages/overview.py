@@ -1,6 +1,6 @@
 
 """
-SteamScope — Market Pulse
+SteamScope — Market Overview
 
 Research question:
 How does the growth of Steam's release catalog relate
@@ -20,6 +20,8 @@ Features:
 - Individual Game Inspector
 """
 
+import colorsys
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -28,6 +30,7 @@ import streamlit as st
 
 from core.data import load_full_games, load_enriched_games
 from core.filters import filter_games
+from core.exploration_years import get_available_exploration_years
 from components.ui import page_intro, download_table
 from components.game_details import render_game_inspector
 
@@ -37,14 +40,13 @@ from components.game_details import render_game_inspector
 # ============================================================
 
 page_intro(
-    title="Market Pulse",
+    title="Market Overview",
     question=(
-        "As Steam's catalog expands, how does the "
-        "distribution of recorded reviews differ "
-        "across release cohorts?"
+        "How have Steam releases grown, and how do review counts "
+        "differ between release years?"
     ),
     source="Original Steam dataset — full population",
-    scope="Selected release cohorts, 2021–2024",
+    scope="Selected release cohorts; primary research focuses on 2021–2024",
 )
 
 years = sorted(
@@ -327,11 +329,9 @@ st.markdown(
     "can appear in the same chart."
 )
 
-default_comparison = (
-    [years[0], years[-1]]
-    if len(years) > 1
-    else years
-)
+default_comparison = [year for year in years if 2021 <= year <= 2024]
+if not default_comparison:
+    default_comparison = years[-2:]
 
 compare_years = st.multiselect(
     "Overlay release cohorts",
@@ -348,6 +348,21 @@ colors = {
     2023: "#E5B65C",
     2024: "#E58C62",
 }
+
+available_years = sorted(int(year) for year in get_available_exploration_years())
+used_colors = set(colors.values())
+for year in available_years:
+    if year in colors:
+        continue
+    hue = ((year - 1997) * 0.61803398875) % 1
+    while True:
+        rgb = colorsys.hsv_to_rgb(hue, 0.68, 0.95)
+        color = "#{:02X}{:02X}{:02X}".format(*(round(channel * 255) for channel in rgb))
+        if color not in used_colors:
+            colors[year] = color
+            used_colors.add(color)
+            break
+        hue = (hue + 0.01) % 1
 
 for year in compare_years:
 
@@ -383,9 +398,10 @@ for year in compare_years:
             y=cumulative_pct,
             customdata=hover_data,
             name=str(year),
-            mode="lines",
+            mode="lines+markers" if len(review_values) == 1 else "lines",
+            marker=dict(size=8),
             line=dict(
-                color=colors.get(year, "#AAAAAA"),
+                color=colors[year],
                 width=3,
                 shape="hv",
             ),
@@ -791,5 +807,5 @@ with st.expander("Data definitions and limitations"):
     """)
 
 st.caption(
-    "SteamScope | Market Pulse | Full original population"
+    "SteamScope | Market Overview | Full original population"
 )

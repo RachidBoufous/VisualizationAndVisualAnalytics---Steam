@@ -14,6 +14,8 @@ Returns:
 
 import hashlib
 
+import numpy as np
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -114,21 +116,23 @@ def render_genre_growth_studios(
                 )
 
             with right:
+                # Add missing calendar years as gaps rather than joining nonconsecutive selections.
+                share_trend = trend.set_index("year").reindex(range(int(trend["year"].min()), int(trend["year"].max()) + 1)).rename_axis("year").reset_index()
                 fig_share = go.Figure(
                     go.Scatter(
-                        x=trend["year"],
-                        y=trend["genre_share_pct"],
+                        x=share_trend["year"],
+                        y=share_trend["genre_share_pct"],
                         mode="lines+markers",
                         line=dict(
                             color=TEAL,
                             width=3,
                         ),
                         marker=dict(size=7),
-                        customdata=trend["genre_games"],
+                        customdata=share_trend[["genre_games", "all_games"]].to_numpy(),
                         hovertemplate=(
                             "Year: %{x}<br>"
                             "Share: %{y:.2f}%<br>"
-                            "Genre releases: %{customdata:,}"
+                            "Genre releases: %{customdata[0]:,.0f}<br>All releases: %{customdata[1]:,.0f}"
                             "<extra></extra>"
                         ),
                     )
@@ -216,6 +220,7 @@ def render_genre_growth_studios(
                 key="gi_studio_min_portfolio",
             )
 
+        st.caption("Small studio portfolios can produce unstable specialization percentages. Increase the minimum size to compare larger portfolios; hover to see both counts.")
         ranking = studio_specialization(
             games,
             focus_games,
@@ -341,13 +346,14 @@ def render_genre_growth_studios(
             )).encode("utf-8")
         ).hexdigest()[:16]
 
-        event = st.plotly_chart(
-            fig,
-            width="stretch",
-            key=f"gi_studio_chart_{chart_identity}",
-            on_select="rerun",
-            selection_mode="points",
-        )
+        bar_tab, dot_tab = st.tabs(["Studio bars", "Portfolio dot plot"])
+        with bar_tab:
+            event = st.plotly_chart(fig, width="stretch", key=f"gi_studio_chart_{chart_identity}", on_select="rerun", selection_mode="points")
+        with dot_tab:
+            dot_fig = go.Figure(go.Scatter(x=visible["specialization_pct"], y=visible["studio"], mode="markers", marker=dict(size=np.clip(np.sqrt(visible["portfolio_games"]) * 3, 7, 28), color=TEAL), customdata=visible[["matching_games", "portfolio_games"]].to_numpy(), hovertemplate="%{y}<br>Specialization: %{x:.1f}%<br>Matching games: %{customdata[0]:,.0f}<br>Portfolio games: %{customdata[1]:,.0f}<extra></extra>"))
+            dot_fig.update_layout(title="Studio specialization and portfolio size", xaxis_title="Matching share of studio portfolio (%)", height=max(450, 24 * len(visible) + 100))
+            st.plotly_chart(dot_fig, width="stretch")
+            st.caption("Dot size represents portfolio size. Select studios using the bar chart.")
 
         if event.selection.points:
             clicked = str(
@@ -430,3 +436,4 @@ def render_genre_growth_studios(
         )
 
     return focus_games, None
+

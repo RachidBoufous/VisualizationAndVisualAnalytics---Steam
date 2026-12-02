@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 from core.data import load_full_games, load_enriched_games
@@ -59,7 +60,12 @@ if not years:
     st.stop()
 
 full = load_full_games()
-
+research_years = [year for year in years if 2021 <= year <= 2024]
+if research_years:
+    scope = st.radio("Market period", ["All selected cohorts", "Research years (2021–2024)"], horizontal=True, key="market_period_preset")
+    if scope == "Research years (2021–2024)":
+        years = research_years
+        st.caption("Showing research years that are also included in the global cohort selection.")
 
 # ============================================================
 # 2. ANALYTICAL CONTROLS
@@ -222,7 +228,7 @@ with left:
         go.Bar(
             x=annual["Year"].astype(str),
             y=annual["games"],
-            text=annual["games"],
+            text=annual["games"] if len(annual) <= 12 else None,
             texttemplate="%{text:,}",
             textposition="outside",
             marker_color="#58A6D9",
@@ -295,17 +301,26 @@ with right:
         margin=dict(t=60, b=65),
     )
 
-    st.plotly_chart(
-        fig_low,
-        use_container_width=True,
-    )
+    combined_tab, panels_tab = st.tabs(["Combined trends", "Separate trends"])
+    with combined_tab:
+        st.plotly_chart(fig_low, use_container_width=True)
+    with panels_tab:
+        labels = ["Zero reviews"] + ([f"At most {review_threshold:,} reviews"] if review_threshold > 0 else [])
+        columns = ["zero_pct"] + (["low_review_pct"] if review_threshold > 0 else [])
+        panels = make_subplots(rows=len(labels), cols=1, shared_xaxes=True, subplot_titles=labels)
+        for row, (label, col, color) in enumerate(zip(labels, columns, ["#E58C62", "#25B8A5"]), start=1):
+            panels.add_trace(go.Scatter(x=annual["Year"], y=annual[col], mode="lines+markers", name=label, line=dict(color=color), customdata=annual["games"], hovertemplate="Year: %{x}<br>Share: %{y:.2f}%<br>Cohort games: %{customdata:,}<extra></extra>"), row=row, col=1)
+            panels.update_yaxes(range=[0, 100], title_text="%", row=row, col=1)
+        panels.update_layout(height=390, showlegend=False, title="Review rates by release cohort")
+        st.plotly_chart(panels, width="stretch")
 
 st.info(
     "Review totals are cumulative snapshots. "
     "Older release cohorts have had more time "
     "to accumulate reviews, so differences "
     "do not establish that catalog growth "
-    "caused attention to decline."
+    "caused attention to decline. The 2025 cohort has a documented "
+    "review-data discontinuity, and 2026 values require caution."
 )
 
 st.divider()
@@ -642,7 +657,7 @@ else:
 
 fig_genres = px.imshow(
     heatmap_data,
-    text_auto=text_format,
+    text_auto=text_format if len(heatmap_data.columns) <= 8 else False,
     aspect="auto",
     color_continuous_scale="Blues",
     labels={
@@ -653,6 +668,10 @@ fig_genres = px.imshow(
     title=chart_title,
 )
 
+cohort_sizes = annual.set_index("Year")["games"].reindex(heatmap_data.columns)
+fig_genres.update_traces(customdata=np.stack([genre_counts.reindex(index=heatmap_data.index, columns=heatmap_data.columns).to_numpy(), np.tile(cohort_sizes.to_numpy(), (len(heatmap_data), 1))], axis=-1), hovertemplate="Genre: %{y}<br>Year: %{x}<br>Value: %{z:.1f}<br>Games with genre: %{customdata[0]:,.0f}<br>Games in cohort: %{customdata[1]:,.0f}<extra></extra>")
+if genre_metric == "Share of releases (%)":
+    fig_genres.update_coloraxes(cmin=0, cmax=100)
 fig_genres.update_layout(
     height=480,
     xaxis_title="Release year",
@@ -666,6 +685,13 @@ st.plotly_chart(
     fig_genres,
     width="stretch",
 )
+trend_genre = st.selectbox("Inspect a genre over time", options=heatmap_data.index.tolist(), key="market_genre_trend")
+trend_data = pd.DataFrame({"Year": heatmap_data.columns, "Value": heatmap_data.loc[trend_genre].to_numpy(), "Games with label": genre_counts.loc[trend_genre].to_numpy()})
+trend_data = trend_data.set_index("Year").reindex(range(int(trend_data["Year"].min()), int(trend_data["Year"].max()) + 1)).rename_axis("Year").reset_index()
+trend_figure = px.line(trend_data, x="Year", y="Value", markers=True, custom_data=["Games with label"], title=f"{trend_genre}: {genre_metric}")
+trend_figure.update_traces(hovertemplate="Year: %{x}<br>Value: %{y:.1f}<br>Games with label: %{customdata[0]:,}<extra></extra>")
+trend_figure.update_yaxes(title=color_label)
+st.plotly_chart(trend_figure, width="stretch")
 
 # ------------------------------------------------------------
 # 6. Display underlying data

@@ -800,12 +800,20 @@ else:
         if eligible_n:
             fig_positive = go.Figure(
                 go.Bar(
-                    x=positivity["label"],
+                    x=[2.5 + 5 * i for i in range(len(positivity))],
                     y=positivity["games"],
+                    width=5,
+                    customdata=positivity["label"],
                     marker_color=TEAL,
+                    text=positivity["games"], textposition="outside",
+                    hovertemplate="Rating range: %{customdata}<br>Games: %{y:,}<extra></extra>",
                 )
             )
 
+            eligible_ratings = pd.to_numeric(focus.loc[focus["source_reviews"].ge(min_rating_reviews) & focus["source_positive_pct"].notna(), "source_positive_pct"], errors="coerce").dropna()
+            median_rating = float(eligible_ratings.median())
+            fig_positive.add_vline(x=median_rating, line_color="#E58C62", line_dash="dash", annotation_text=f"Median: {median_rating:.1f}%", annotation_position="top left")
+            fig_positive.update_xaxes(range=[0, 100], dtick=10, ticksuffix="%")
             fig_positive.update_layout(
                 title="How positively are these games reviewed?",
                 xaxis_title="Positive-review percentage",
@@ -820,7 +828,7 @@ else:
 
             st.caption(
                 f"{eligible_n:,} eligible games with "
-                f"at least {min_rating_reviews} reviews. "
+                f"at least {min_rating_reviews} reviews; {len(focus) - eligible_n:,} matching games do not meet the eligibility requirements. "
                 "Uses original-source positive and "
                 "negative review counts."
             )

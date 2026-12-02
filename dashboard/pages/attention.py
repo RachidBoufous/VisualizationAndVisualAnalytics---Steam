@@ -16,6 +16,8 @@ Features:
     - Game rankings and individual inspection
 """
 
+import colorsys
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -318,7 +320,11 @@ def add_lorenz_trace(
 
 # Always show the primary cohort's original curve.
 comparison = sorted(set(compare_years) | {primary_year})
-
+extra_years = [year for year in comparison if year not in colors]
+for index, year in enumerate(extra_years):
+    rgb = colorsys.hsv_to_rgb((index * 0.61803398875) % 1, 0.66, 0.92)
+    colors[year] = "#" + "".join(f"{round(channel * 255):02X}" for channel in rgb)
+undefined_years = []
 for year in comparison:
 
     values = pool.loc[
@@ -326,6 +332,8 @@ for year in comparison:
         "source_reviews",
     ]
 
+    if values.sum() <= 0:
+        undefined_years.append(year)
     add_lorenz_trace(
         fig_lorenz,
         values=values,
@@ -363,6 +371,8 @@ fig_lorenz.update_layout(
 lorenz_tab, share_tab = st.tabs(["Lorenz curve", "Review shares"])
 with lorenz_tab:
     st.plotly_chart(fig_lorenz, width="stretch")
+    if undefined_years:
+        st.caption("No Lorenz curve can be calculated for cohorts with no recorded reviews: " + ", ".join(map(str, undefined_years)) + ".")
 with share_tab:
     if not np.isfinite(baseline_gini):
         st.info("Review shares are unavailable because this cohort has no recorded reviews.")

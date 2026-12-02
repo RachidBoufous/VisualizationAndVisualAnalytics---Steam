@@ -529,9 +529,15 @@ calendar = release_calendar(
 if selected_year is not None:
     calendar = calendar.loc[[selected_year]]
 
+calendar_view = st.radio("Calendar measure", ["Release counts", "Share of yearly releases"], horizontal=True, key="calendar_measure")
+calendar_totals = calendar.sum(axis=1)
+calendar_shares = calendar.div(calendar_totals.replace(0, np.nan), axis=0).mul(100)
+calendar_values = calendar if calendar_view == "Release counts" else calendar_shares
+calendar_custom = np.stack([calendar.to_numpy(), calendar_shares.to_numpy()], axis=-1)
 fig_calendar = go.Figure(
     go.Heatmap(
-        z=calendar.to_numpy(),
+        z=calendar_values.to_numpy(),
+        customdata=calendar_custom,
         x=calendar.columns.tolist(),
         y=[str(y) for y in calendar.index],
         colorscale=[
@@ -542,11 +548,12 @@ fig_calendar = go.Figure(
         ],
         xgap=3,
         ygap=3,
-        colorbar=dict(title="Games"),
+        colorbar=dict(title="Games" if calendar_view == "Release counts" else "% of year"),
         hovertemplate=(
             "Year: %{y}<br>"
             "Month: %{x}<br>"
-            "Games: %{z:,}"
+            "Games: %{customdata[0]:,.0f}<br>"
+            "Share of year: %{customdata[1]:.1f}%"
             "<extra></extra>"
         ),
     )

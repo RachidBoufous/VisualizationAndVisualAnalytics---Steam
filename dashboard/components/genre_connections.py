@@ -17,6 +17,7 @@ If no second genre is selected:
 
 import hashlib
 
+import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -162,11 +163,15 @@ def render_genre_connections(games, memberships, primary):
         else jaccard
     )
 
+    triangular = st.checkbox("Show only one half (hide diagonal)", key="gi_overlap_triangle")
+    matrix_values = values.to_numpy(dtype=float)
+    if triangular:
+        matrix_values = np.where(np.triu(np.ones(matrix_values.shape, dtype=bool), k=1), matrix_values, np.nan)
     heatmap = go.Figure(
         go.Heatmap(
             x=visible_genres,
             y=visible_genres,
-            z=values.to_numpy(dtype=float),
+            z=matrix_values,
             customdata=counts.to_numpy(dtype=int),
             colorscale="YlGnBu",
             xgap=2,

@@ -371,6 +371,9 @@ st.markdown(
 )
 
 fig_scatter = go.Figure()
+extra_years = [year for year in years if year not in YEAR_COLORS]
+cohort_colors = dict(YEAR_COLORS)
+cohort_colors.update({year: px.colors.qualitative.Alphabet[index % len(px.colors.qualitative.Alphabet)] for index, year in enumerate(extra_years)})
 
 for year in years:
 
@@ -392,7 +395,7 @@ for year in years:
     )
 
     custom = group[
-        ["appID", "name", "rating_label"]
+        ["appID", "name", "rating_label", "api_reviews"]
     ].astype(str).to_numpy()
 
     fig_scatter.add_trace(
@@ -403,7 +406,7 @@ for year in years:
             mode="markers",
             name=str(year),
             marker=dict(
-                color=YEAR_COLORS.get(year, "#AAAAAA"),
+                color=cohort_colors[year],
                 size=6,
                 opacity=0.55,
             ),
@@ -418,7 +421,7 @@ for year in years:
                 "Year: " + str(year) + "<br>"
                 "Current price: $%{x:.2f}<br>"
                 "Positive reviews: %{customdata[2]}<br>"
-                "log10(1 + API reviews): %{y:.2f}"
+                "API reviews: %{customdata[3]}"
                 "<extra></extra>"
             ),
         )
@@ -467,7 +470,7 @@ chart_key = (
     f"{st.session_state['price_selection_version']}"
 )
 
-scatter_tab, box_tab = st.tabs(["Price scatterplot", "Review distribution by price"])
+scatter_tab, density_tab, box_tab = st.tabs(["Price scatterplot", "Price and review density", "Review distribution by price"])
 with scatter_tab:
     event = st.plotly_chart(
         fig_scatter,
@@ -476,23 +479,55 @@ with scatter_tab:
         on_select="rerun",
         selection_mode=("points", "box", "lasso"),
     )
+with density_tab:
+    density_data = games.loc[games["api_reviews"].notna() & games["api_reviews"].ge(0)].copy()
+    if density_data.empty:
+        st.info("No valid API review counts are available for these filters.")
+    else:
+        density_data["log_reviews"] = np.log10(1 + density_data["api_reviews"])
+        density = px.density_heatmap(density_data, x="current_price_usd", y="log_reviews", nbinsx=45, nbinsy=35, color_continuous_scale="Blues", title="Where are games concentrated by price and reviews?")
+        density.update_yaxes(title="API reviews (logarithmic display)", tickmode="array", tickvals=[np.log10(1 + n) for n in review_ticks], ticktext=[f"{n:,}" for n in review_ticks])
+        density.update_xaxes(title="Current recorded price ($)")
+        density.update_layout(coloraxis_colorbar_title="Games", height=500)
+        st.plotly_chart(density, width="stretch")
+        st.caption(f"Unweighted density of {len(density_data):,} sample games. Use Price scatterplot to select titles. Association does not establish cause.")
 with box_tab:
     box_data = games.loc[games["api_reviews"].notna() & games["api_reviews"].ge(0)].copy()
     if box_data.empty:
         st.info("No valid API review counts are available for these filters.")
     else:
-        box_data["log_reviews"] = np.log10(1 + box_data["api_reviews"])
-        fig_box = px.box(
-            box_data, x="price_band", y="log_reviews", color="price_band",
-            category_orders={"price_band": PRICE_BANDS}, points="outliers",
-            labels={"price_band": "Current price band", "log_reviews": "API reviews (logarithmic display)"},
-            title="How do recorded review counts vary within each price band?",
-        )
-        fig_box.update_yaxes(tickmode="array", tickvals=[np.log10(1 + n) for n in review_ticks], ticktext=[f"{n:,}" for n in review_ticks])
-        fig_box.update_layout(showlegend=False, height=480)
-        st.plotly_chart(fig_box, width="stretch")
+        fig_box = go.Figure()
+        for band in PRICE_BANDS:
+            values = box_data.loc[box_data["price_band"].eq(band), "api_reviews"].dropna().to_numpy(dtype=float)
+            if not len(values):
+                continue
+            q1, median, q3 = np.percentile(values, [25, 50, 75])
+            iqr = q3 - q1
+            inside = values[(values >= q1 - 1.5 * iqr) & (values <= q3 + 1.5 * iqr)]
+            low, high = float(inside.min()), float(inside.max())
+            fig_box.add_trace(go.Box(
+                name=band, q1=[np.log10(1 + q1)], median=[np.log10(1 + median)],
+                q3=[np.log10(1 + q3)], lowerfence=[np.log10(1 + low)],
+                upperfence=[np.log10(1 + high)], boxpoints=False,
+                hovertext=[f"{band}<br>Games: {len(values):,}<br>Lower whisker: {low:,.0f}<br>Q1: {q1:,.1f}<br>Median: {median:,.1f}<br>Q3: {q3:,.1f}<br>Upper whisker: {high:,.0f} reviews"],
+                hoverinfo="text", marker_color="#58A6D9",
+            ))
+        fig_box.update_yaxes(title="API reviews (logarithmic display)", tickmode="array", tickvals=[np.log10(1 + n) for n in review_ticks], ticktext=[f"{n:,}" for n in review_ticks])
+        fig_box.update_layout(showlegend=False, height=480, title="How do recorded review counts vary within each price band?")
+        box_view, distribution_view = st.tabs(["Box plot", "Distribution by price"])
+        with box_view:
+            st.plotly_chart(fig_box, width="stretch")
+        with distribution_view:
+            distribution_data = box_data.copy()
+            distribution_data["log_reviews"] = np.log10(1 + distribution_data["api_reviews"])
+            distribution_fig = px.violin(distribution_data, x="price_band", y="log_reviews", color="price_band", category_orders={"price_band": PRICE_BANDS}, custom_data=["api_reviews"], points=False, title="Distribution of API reviews by price band")
+            distribution_fig.update_yaxes(title="API reviews (logarithmic display)", tickmode="array", tickvals=[np.log10(1 + n) for n in review_ticks], ticktext=[f"{n:,}" for n in review_ticks])
+            distribution_fig.update_layout(showlegend=False, height=480)
+            st.plotly_chart(distribution_fig, width="stretch")
+            st.caption("Unweighted sample; violin shapes summarize density on the log10(1 + reviews) display scale, so widths are not comparable to raw-count densities. Group sizes are shown below.")
         counts = box_data.groupby("price_band", observed=True).size()
-        st.caption("Unweighted sample distribution, before scatterplot selection. Box shows the middle 50%; the line is the median. Whiskers and outliers are calculated on log10(1 + reviews), and hover statistics use that transformed scale. " + " · ".join(f"{band}: {count:,} games" for band, count in counts.items()))
+        st.caption("Unweighted sample before scatterplot selection. Quartiles and 1.5 × IQR whiskers are calculated from original review counts, then displayed on a log10(1 + reviews) scale. Outliers are not shown. " + " · ".join(f"{band}: {count:,} games" for band, count in counts.items()))
+
 
 selected_points = event.selection.points
 
@@ -574,7 +609,15 @@ with right:
     fig_positive.update_yaxes(range=[0, 105])
     fig_positive.update_layout(height=410)
 
-    st.plotly_chart(fig_positive, width="stretch")
+    bars_tab, dots_tab = st.tabs(["Bars", "Median dot plot"])
+    with bars_tab:
+        st.plotly_chart(fig_positive, width="stretch")
+    with dots_tab:
+        dots = px.scatter(price_summary, x="Weighted median positivity (%)", y="Price band", size="Games meeting rating threshold", hover_data=["Games meeting rating threshold", "Games"], title="Weighted median positivity by price band")
+        dots.update_xaxes(range=[0, 100], title="Weighted median positive reviews (%)")
+        dots.update_layout(height=410)
+        st.plotly_chart(dots, width="stretch")
+        st.caption(f"Weighted sample estimates; only games with at least {rating_threshold} API reviews and a valid rating are eligible. Dot sizes show eligible sample counts.")
 
 st.dataframe(
     price_summary.round(2),

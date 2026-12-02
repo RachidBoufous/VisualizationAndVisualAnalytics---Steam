@@ -292,6 +292,7 @@ with left:
         value_name="Games",
     )
 
+    population_long["Record type"] = population_long["Record type"].map({"nonplaytest_games": "Other games", "likely_playtests": "Likely playtests"})
     fig_pop = px.bar(
         population_long,
         x="year",
@@ -300,8 +301,8 @@ with left:
         barmode="stack",
         title="How many games are in each release cohort?",
         color_discrete_map={
-            "nonplaytest_games": "#58A6D9",
-            "likely_playtests": "#E58C62",
+            "Other games": "#58A6D9",
+            "Likely playtests": "#E58C62",
         },
     )
 
@@ -309,7 +310,7 @@ with left:
         height=420,
         xaxis_title="Release year",
     )
-    fig_pop.update_xaxes(type="category")
+    fig_pop.update_xaxes(type="category", tickmode="array", tickvals=population_long["year"].drop_duplicates().tolist()[::max(1, len(coverage) // 8)])
 
     st.plotly_chart(fig_pop, width="stretch")
 
@@ -338,12 +339,23 @@ with right:
         yaxis_range=[0, 105],
         xaxis_title="Release year",
     )
-    fig_coverage.update_xaxes(
-        tickmode="array",
-        tickvals=years,
-    )
-
-    st.plotly_chart(fig_coverage, width="stretch")
+    fig_coverage.update_xaxes(tickmode="array", tickvals=sample_summary["year"].astype(int).tolist())
+    line_tab, matrix_tab = st.tabs(["Coverage trends", "Coverage matrix"])
+    with line_tab:
+        st.plotly_chart(fig_coverage, width="stretch")
+    with matrix_tab:
+        sampled_coverage = coverage.loc[coverage["sampled_games"].notna()].copy()
+        if sampled_coverage.empty:
+            st.info("No enriched sample is available for these cohorts.")
+        else:
+            matrix = sampled_coverage.set_index("year")[["api_coverage_pct", "price_coverage_pct"]].T
+            matrix.index = ["Valid API reviews", "Available price"]
+            fig_matrix = px.imshow(matrix, zmin=0, zmax=100, text_auto=".1f", aspect="auto", color_continuous_scale="Blues", labels={"x": "Release year", "y": "Metadata", "color": "Coverage (%)"}, title="Metadata coverage among sampled games")
+            fig_matrix.update_traces(customdata=np.tile(sampled_coverage["sampled_games"].to_numpy(), (2, 1)), hovertemplate="%{y}<br>Year: %{x}<br>Coverage: %{z:.1f}%<br>Sampled games: %{customdata:,.0f}<extra></extra>")
+            st.plotly_chart(fig_matrix, width="stretch")
+        missing_coverage = coverage.loc[coverage["sampled_games"].isna(), "year"].tolist()
+        if missing_coverage:
+            st.caption("No enriched sample for: " + ", ".join(map(str, missing_coverage)) + ".")
 
 st.caption(
     "API and price coverage are calculated among enriched "
@@ -458,6 +470,9 @@ fig_sampling.update_xaxes(type="category")
 bar_tab, dot_tab = st.tabs(["Estimate ratio", "Population and estimate"])
 with bar_tab:
     st.plotly_chart(fig_sampling, width="stretch")
+    missing_estimates = sampling_audit.loc[sampling_audit["Weighted sample estimate"].isna(), "Year"].tolist()
+    if missing_estimates:
+        st.caption("No valid weighted estimate for: " + ", ".join(map(str, missing_estimates)) + ". Missing estimates are not zero.")
 with dot_tab:
     sampled = sampling_audit.loc[sampling_audit["Weighted sample estimate"].notna()].copy()
     missing_years = sampling_audit.loc[sampling_audit["Weighted sample estimate"].isna(), "Year"].tolist()
@@ -465,6 +480,8 @@ with dot_tab:
         st.info("No sampled games with valid weights are available for the selected cohorts.")
     else:
         dots = go.Figure()
+        for _, row in sampled.iterrows():
+            dots.add_trace(go.Scatter(x=[row["Actual source reviews"], row["Weighted sample estimate"]], y=[str(row["Year"]), str(row["Year"])], mode="lines", line=dict(color="#76889B", width=2), showlegend=False, hoverinfo="skip"))
         for column, label, color in [("Actual source reviews", "Population review total", "#58A6D9"), ("Weighted sample estimate", "Weighted sample estimate", "#E58C62")]:
             dots.add_trace(go.Scatter(
                 x=sampled[column], y=sampled["Year"].astype(str), mode="markers", name=label,
@@ -658,6 +675,7 @@ else:
         )
     )
 
+    fig_compare.update_traces(hovertemplate="%{hovertext}<br>Original reviews: %{customdata[1]:,}<br>API reviews: %{customdata[2]:,}<extra>%{fullData.name}</extra>")
     fig_compare.add_trace(
         go.Scatter(
             x=[0, maximum_log],
@@ -676,13 +694,18 @@ else:
     fig_compare.update_layout(
         height=560,
         xaxis=dict(range=[0, maximum_log]),
-        yaxis=dict(range=[0, maximum_log]),
+        yaxis=dict(range=[0, maximum_log], scaleanchor="x", scaleratio=1),
     )
 
-    st.plotly_chart(
-        fig_compare,
-        width="stretch",
-    )
+    points_tab, density_tab = st.tabs(["Paired games", "Comparison density"])
+    with points_tab:
+        st.plotly_chart(fig_compare, width="stretch")
+    with density_tab:
+        density_compare = px.density_heatmap(matched, x="source_log", y="api_log", nbinsx=45, nbinsy=45, color_continuous_scale="Blues", title="Density of paired review counts")
+        density_compare.add_trace(go.Scatter(x=[0, maximum_log], y=[0, maximum_log], mode="lines", line=dict(color="#E58C62", dash="dash"), name="Exact agreement", hoverinfo="skip"))
+        density_compare.update_layout(xaxis=dict(title="log10(1 + original reviews)", range=[0, maximum_log]), yaxis=dict(title="log10(1 + API reviews)", range=[0, maximum_log], scaleanchor="x", scaleratio=1), coloraxis_colorbar_title="Games", height=560)
+        st.plotly_chart(density_compare, width="stretch")
+        st.caption(f"Density summarizes {len(matched):,} games with paired observations. Use Paired games to inspect individual review counts.")
 
     st.caption(
         "Each dot represents one game with a valid API "

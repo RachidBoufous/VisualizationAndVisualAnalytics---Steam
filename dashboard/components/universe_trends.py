@@ -14,6 +14,7 @@ No changes are made to the underlying data.
 
 import numpy as np
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 from core.explorer import filter_explorer
@@ -166,6 +167,10 @@ def render_universe_trends(
                 .tolist()
             )
 
+            defaults = genres[:5]
+            if selected_genre in genres and selected_genre not in defaults:
+                defaults = defaults[:4] + [selected_genre]
+            genres = st.multiselect("Genres shown in ranking", genres, default=defaults, key="uni_rank_visible_genres")
             figure = go.Figure()
 
             for index, genre in enumerate(genres):
@@ -188,7 +193,9 @@ def render_universe_trends(
                     go.Scatter(
                         x=series["year"],
                         y=series["rank"],
-                        mode="lines+markers",
+                        mode="lines+markers+text",
+                        text=[""] * max(0, len(series) - 1) + [genre],
+                        textposition="middle right",
                         name=genre,
                         line=dict(
                             color=color,
@@ -246,7 +253,7 @@ def render_universe_trends(
                 ),
                 margin=dict(
                     l=50,
-                    r=25,
+                    r=100,
                     t=60,
                     b=85,
                 ),
@@ -406,11 +413,19 @@ def render_universe_trends(
             ),
         )
 
-        st.plotly_chart(
-            figure,
-            width="stretch",
-        )
-
+        combined_tab, panels_tab = st.tabs(["Combined lines", "Separate year panels"])
+        with combined_tab:
+            st.plotly_chart(figure, width="stretch")
+        with panels_tab:
+            panel = make_subplots(rows=len(comparison_years), cols=1, shared_xaxes=True, subplot_titles=[str(year) for year in comparison_years], vertical_spacing=min(0.06, 0.3 / max(1, len(comparison_years))))
+            finite_values = profile[metric_column].dropna()
+            panel_max = float(finite_values.max()) if not finite_values.empty else 1
+            for row, year in enumerate(comparison_years, start=1):
+                series = profile.loc[profile["year"].eq(year)].sort_values("month")
+                panel.add_trace(go.Scatter(x=series["month_label"], y=series[metric_column], mode="lines+markers", line=dict(color=comparison_colors[year]), name=str(year), customdata=np.column_stack([series["games"], series["annual_share_pct"]]), hovertemplate="%{x}<br>Games: %{customdata[0]:,.0f}<br>Share of year: %{customdata[1]:.2f}%<extra>%{fullData.name}</extra>"), row=row, col=1)
+                panel.update_yaxes(range=[0, panel_max * 1.08 if panel_max > 0 else 1], row=row, col=1)
+            panel.update_layout(height=max(300, 180 * len(comparison_years)), showlegend=False, title="Monthly release patterns — common scale")
+            st.plotly_chart(panel, width="stretch")
         totals = (
             profile.groupby("month")["games"]
             .sum()
@@ -513,10 +528,13 @@ def render_universe_trends(
             ),
         )
 
-        st.plotly_chart(
-            figure,
-            width="stretch",
-        )
+        weekday_bar, weekday_dot = st.tabs(["Bars", "Dots"])
+        with weekday_bar:
+            st.plotly_chart(figure, width="stretch")
+        with weekday_dot:
+            dots = go.Figure(go.Scatter(x=values, y=weekdays["weekday"], mode="markers", marker=dict(size=12, color="#58A6D9"), customdata=np.column_stack([weekdays["games"], weekdays["share_pct"]]), hovertemplate="%{y}<br>Games: %{customdata[0]:,}<br>Share: %{customdata[1]:.2f}%<extra></extra>"))
+            dots.update_layout(title="Recorded releases by weekday", xaxis_title=metric, height=400)
+            st.plotly_chart(dots, width="stretch")
 
         valid_total = int(
             weekdays["games"].sum()
@@ -560,5 +578,5 @@ def render_universe_trends(
         st.caption(
             "These are weekdays calculated from the "
             "recorded release dates. They are not "
-            "the days with the most players or sales."
+            "the days with the most players or sales. Some source dates may be approximate or placeholders, which can affect weekday patterns."
         )

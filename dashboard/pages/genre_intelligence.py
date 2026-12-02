@@ -438,11 +438,13 @@ heatmap_metric = st.radio(
 
 # Keep the full timeline available while allowing
 # users to limit the heatmap's visible width.
-if len(years) > 15:
+if len(years) > 4:
+    research_years = [year for year in years if 2021 <= year <= 2024]
+    default_range = (research_years[0], research_years[-1]) if len(research_years) >= 2 else (years[max(0, len(years) - 4)], years[-1])
     start, end = st.select_slider(
         "Years displayed in heatmap",
         options=years,
-        value=(years[-15], years[-1]),
+        value=default_range,
         key=chart_key("heatmap_range", tuple(years)),
     )
     view_years = [
@@ -471,6 +473,8 @@ fig_heatmap = go.Figure(
         z=values.to_numpy(dtype=float),
         customdata=counts.to_numpy(dtype=int),
         colorscale="YlGnBu",
+        zmin=0 if heatmap_metric != "Games" else None,
+        zmax=100 if heatmap_metric != "Games" else None,
         colorbar=dict(title=heatmap_metric),
         xgap=2,
         ygap=2,
@@ -616,9 +620,9 @@ else:
                         1 + curve["reviews"].to_numpy()
                     ),
                     y=curve["cumulative_pct"],
-                    mode="lines",
-                    name=label,
-                    line=dict(color=color, width=3),
+                    mode="lines+markers" if len(curve) == 1 else "lines",
+                    name=f"{label} (n={len(population):,})",
+                    line=dict(color=color, width=3, shape="hv"),
                     customdata=curve["reviews"],
                     hovertemplate=(
                         "<b>" + label + "</b><br>"
@@ -649,9 +653,28 @@ else:
             height=460,
         )
 
-        ecdf_tab, profile_tab = st.tabs(["Review distributions", "Genre profile"])
+        ecdf_tab, band_tab, profile_tab = st.tabs(["Review distributions", "Review bands", "Radar preview"])
         with ecdf_tab:
             st.plotly_chart(fig_ecdf, width="stretch")
+        with band_tab:
+            band_names = ["Zero reviews", "1–9 reviews", "10–99 reviews", "100+ reviews"]
+            band_colors = ["#58A6D9", "#25B8A5", "#E5B65C", "#E58C62"]
+            band_fig = go.Figure()
+            for i, (band, color) in enumerate(zip(band_names, band_colors)):
+                shares, counts, totals = [], [], []
+                for population in (a_games, b_games):
+                    values = population["source_reviews"]
+                    masks = [values.eq(0), values.between(1, 9), values.between(10, 99), values.ge(100)]
+                    count = int(masks[i].sum())
+                    counts.append(count)
+                    totals.append(len(population))
+                    shares.append(100 * count / len(population) if len(population) else 0)
+                band_fig.add_bar(y=[genre_a, genre_b], x=shares, orientation="h", name=band,
+                    marker_color=color, customdata=np.column_stack([counts, totals]),
+                    hovertemplate="%{y}<br>%{fullData.name}: %{x:.1f}%<br>%{customdata[0]:,} of %{customdata[1]:,} games<extra></extra>")
+            band_fig.update_layout(barmode="stack", title="Recorded review bands by genre", xaxis_title="Share of genre games (%)", xaxis_range=[0, 100], height=350)
+            st.plotly_chart(band_fig, width="stretch")
+            st.caption("Unweighted counts; genre groups can overlap. Review counts are cumulative snapshots.")
         with profile_tab:
             profile = go.Figure()
             categories = ["Zero reviews", "1–9 reviews", "10–99 reviews", "100+ reviews"]

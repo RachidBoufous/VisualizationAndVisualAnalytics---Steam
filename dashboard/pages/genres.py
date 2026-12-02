@@ -283,6 +283,11 @@ selected_metric = st.selectbox(
 )
 
 metric_column = metric_options[selected_metric]
+research_years = [year for year in years if 2021 <= year <= 2024]
+heatmap_years = st.multiselect("Years shown in research heatmap", years, default=research_years or years, key="genre_heatmap_years")
+if not heatmap_years:
+    st.info("Select at least one year for the heatmap; all globally selected years are shown until then.")
+    heatmap_years = years
 
 heatmap_data = (
     visible_stats
@@ -293,7 +298,7 @@ heatmap_data = (
     )
     .reindex(
         index=selected_genres,
-        columns=years,
+        columns=heatmap_years,
     )
 )
 
@@ -321,7 +326,7 @@ else:
 
 fig_heatmap = px.imshow(
     heatmap_data,
-    text_auto=".0f" if is_count else ".1f",
+    text_auto=(".0f" if is_count else ".1f") if len(heatmap_years) <= 8 else False,
     aspect="auto",
     labels={
         "x": "Release year",
@@ -334,7 +339,7 @@ fig_heatmap = px.imshow(
 
 counts = (
     visible_stats.pivot(index="genre", columns="release_year", values="games")
-    .reindex(index=selected_genres, columns=years)
+    .reindex(index=selected_genres, columns=heatmap_years)
 )
 fig_heatmap.update_traces(
     customdata=counts.to_numpy(),
@@ -350,6 +355,15 @@ fig_heatmap.update_layout(
 heatmap_tab, comparison_tab = st.tabs(["Heatmap", "Compare two years"])
 with heatmap_tab:
     st.plotly_chart(fig_heatmap, width="stretch")
+    selected_trend_genre = st.selectbox("Inspect a genre over time", selected_genres, key="genre_research_trend")
+    trend_values = heatmap_data.loc[selected_trend_genre]
+    trend_counts = counts.loc[selected_trend_genre]
+    trend = pd.DataFrame({"Year": trend_values.index, "Value": trend_values.to_numpy(), "Games": trend_counts.to_numpy()}).sort_values("Year")
+    if len(trend):
+        trend = trend.set_index("Year").reindex(range(int(trend["Year"].min()), int(trend["Year"].max()) + 1)).rename_axis("Year").reset_index()
+    trend_fig = px.line(trend, x="Year", y="Value", markers=True, custom_data=["Games"], title=f"{selected_trend_genre}: {selected_metric}")
+    trend_fig.update_traces(hovertemplate="Year: %{x}<br>Value: %{y:.2f}<br>Games: %{customdata[0]:,.0f}<extra></extra>")
+    st.plotly_chart(trend_fig, width="stretch")
 with comparison_tab:
     if len(years) < 2:
         st.info("Select at least two release cohorts in the global filter to compare years.")
@@ -589,6 +603,12 @@ if overlap_mode == "Percentage of row genre":
 else:
     overlap_data = overlap_counts
     fmt = ".0f"
+
+triangle = st.checkbox("Show only one half (hide diagonal)", value=False, key="genre_overlap_triangle")
+if triangle:
+    overlap_data = overlap_data.where(np.triu(np.ones(overlap_data.shape, dtype=bool), k=1))
+    if overlap_mode == "Percentage of row genre":
+        st.caption("Percentages use the row as the denominator, so reversing a pair can give a different result. Turn off this view to see both directions.")
 
 fig_overlap = px.imshow(
     overlap_data,

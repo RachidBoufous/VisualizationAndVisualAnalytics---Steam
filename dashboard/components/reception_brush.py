@@ -16,6 +16,7 @@ import hashlib
 
 import numpy as np
 import pandas as pd
+import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -166,10 +167,16 @@ def render_comparison(eligible, selected):
 
         fig.update_xaxes(tickangle=-35)
 
-        st.plotly_chart(
-            fig,
-            width="stretch",
-        )
+        bars_tab, lines_tab = st.tabs(["Grouped bars", "Distribution lines"])
+        with bars_tab:
+            st.plotly_chart(fig, width="stretch")
+        with lines_tab:
+            line_fig = go.Figure()
+            for values, name, color in [(baseline, f"All eligible (n={len(eligible):,})", BLUE), (brushed, f"Selected (n={len(selected):,})", TEAL)]:
+                line_fig.add_trace(go.Scatter(x=values["rating_band"], y=values["share"], mode="lines+markers", name=name, line=dict(color=color, width=3), hovertemplate="Rating band: %{x}<br>Share: %{y:.1f}%<extra>%{fullData.name}</extra>"))
+            line_fig.update_layout(title="Distribution of ratings by group", xaxis_title="Positive-review percentage", yaxis_title="Share of games (%)", height=420)
+            line_fig.update_xaxes(tickangle=-35)
+            st.plotly_chart(line_fig, width="stretch")
 
     # --------------------------------------------------------
     # B. Genre composition
@@ -232,7 +239,7 @@ def render_comparison(eligible, selected):
             )
 
             fig.update_layout(
-                title="Which genres are overrepresented?",
+                title="Genre shares in selected and eligible games",
                 barmode="group",
                 xaxis_title="Games carrying genre (%)",
                 yaxis_title="",
@@ -243,12 +250,25 @@ def render_comparison(eligible, selected):
                 ),
             )
 
-            st.plotly_chart(
-                fig,
-                width="stretch",
-            )
+            grouped_tab, difference_tab = st.tabs(["Group comparison", "Difference in genre share"])
+            with grouped_tab:
+                st.plotly_chart(fig, width="stretch")
+            with difference_tab:
+                all_genres = sorted(set(base_counts.index) | set(selected_counts.index))
+                differences = [(genre, 100 * selected_counts.get(genre, 0) / len(selected) - 100 * base_counts.get(genre, 0) / len(eligible)) for genre in all_genres]
+                differences = sorted(differences, key=lambda item: abs(item[1]), reverse=True)[:10]
+                differences.reverse()
+                difference_fig = go.Figure(go.Bar(
+                    y=[row[0] for row in differences], x=[row[1] for row in differences],
+                    orientation="h", marker_color=[TEAL if row[1] >= 0 else BLUE for row in differences],
+                    hovertemplate="%{y}<br>Selected minus all eligible: %{x:+.1f} percentage points<extra></extra>",
+                ))
+                difference_fig.update_layout(title="Which genre shares differ most?", xaxis_title="Difference in percentage points", height=420)
+                st.plotly_chart(difference_fig, width="stretch")
+            st.caption(f"Selected: {len(selected):,} games; all eligible: {len(eligible):,} games. The eligible group includes the selection.")
 
     st.caption(
+        f"Selected: {len(selected):,}; all eligible: {len(eligible):,}. The all-eligible group includes the selection. "
         "Both comparison charts normalize each group "
         "by its own game count. Genre labels overlap, "
         "so their percentages can sum above 100%. "
@@ -333,6 +353,10 @@ def render_reception_brush(games):
         .tolist()
     )
 
+    extra_years = [year for year in cohort_years if year not in COLORS]
+    cohort_colors = dict(COLORS)
+    cohort_colors.update({year: px.colors.qualitative.Alphabet[index % len(px.colors.qualitative.Alphabet)] for index, year in enumerate(extra_years)})
+
     for year in cohort_years:
         cohort = eligible.loc[
             eligible["release_year"].eq(year)
@@ -362,7 +386,7 @@ def render_reception_brush(games):
                 marker=dict(
                     size=6,
                     opacity=0.4,
-                    color=COLORS.get(year, "#A78BFA"),
+                    color=cohort_colors[year],
                 ),
                 selected=dict(
                     marker=dict(size=8, opacity=0.95)
@@ -404,17 +428,23 @@ def render_reception_brush(games):
         margin=dict(t=65, b=65),
     )
 
-    event = st.plotly_chart(
-        figure,
-        width="stretch",
-        key=scatter_identity(
-            eligible,
-            minimum_reviews,
-            st.session_state["ex_brush_version"],
-        ),
-        on_select="rerun",
-        selection_mode=("points", "box", "lasso"),
-    )
+    scatter_tab, density_tab = st.tabs(["Select games", "Review density"])
+    with scatter_tab:
+        event = st.plotly_chart(
+            figure,
+            width="stretch",
+            key=scatter_identity(eligible, minimum_reviews, st.session_state["ex_brush_version"]),
+            on_select="rerun",
+            selection_mode=("points", "box", "lasso"),
+        )
+    with density_tab:
+        density_data = eligible.assign(log_reviews=np.log10(1 + pd.to_numeric(eligible["source_reviews"])))
+        density = px.density_heatmap(density_data, x="log_reviews", y="source_positive_pct", nbinsx=45, nbinsy=25, color_continuous_scale="Blues", title="Where are games concentrated?")
+        density.update_xaxes(title="Recorded reviews (logarithmic display)", tickmode="array", tickvals=[np.log10(1 + n) for n in ticks], ticktext=[f"{n:,}" for n in ticks])
+        density.update_yaxes(title="Positive-review percentage (%)", range=[0, 100])
+        density.update_layout(coloraxis_colorbar_title="Games", height=560)
+        st.plotly_chart(density, width="stretch")
+        st.caption(f"Density summarizes {len(eligible):,} eligible games. Use Select games to select individual titles.")
 
     selected_ids = selected_appids(
         event.selection.points

@@ -467,13 +467,32 @@ chart_key = (
     f"{st.session_state['price_selection_version']}"
 )
 
-event = st.plotly_chart(
-    fig_scatter,
-    width="stretch",
-    key=chart_key,
-    on_select="rerun",
-    selection_mode=("points", "box", "lasso"),
-)
+scatter_tab, box_tab = st.tabs(["Price scatterplot", "Review distribution by price"])
+with scatter_tab:
+    event = st.plotly_chart(
+        fig_scatter,
+        width="stretch",
+        key=chart_key,
+        on_select="rerun",
+        selection_mode=("points", "box", "lasso"),
+    )
+with box_tab:
+    box_data = games.loc[games["api_reviews"].notna() & games["api_reviews"].ge(0)].copy()
+    if box_data.empty:
+        st.info("No valid API review counts are available for these filters.")
+    else:
+        box_data["log_reviews"] = np.log10(1 + box_data["api_reviews"])
+        fig_box = px.box(
+            box_data, x="price_band", y="log_reviews", color="price_band",
+            category_orders={"price_band": PRICE_BANDS}, points="outliers",
+            labels={"price_band": "Current price band", "log_reviews": "API reviews (logarithmic display)"},
+            title="How do recorded review counts vary within each price band?",
+        )
+        fig_box.update_yaxes(tickmode="array", tickvals=[np.log10(1 + n) for n in review_ticks], ticktext=[f"{n:,}" for n in review_ticks])
+        fig_box.update_layout(showlegend=False, height=480)
+        st.plotly_chart(fig_box, width="stretch")
+        counts = box_data.groupby("price_band", observed=True).size()
+        st.caption("Unweighted sample distribution, before scatterplot selection. Box shows the middle 50%; the line is the median. Whiskers and outliers are calculated on log10(1 + reviews), and hover statistics use that transformed scale. " + " · ".join(f"{band}: {count:,} games" for band, count in counts.items()))
 
 selected_points = event.selection.points
 

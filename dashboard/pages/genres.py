@@ -347,10 +347,46 @@ fig_heatmap.update_layout(
     yaxis_title="Steam genre",
 )
 
-st.plotly_chart(
-    fig_heatmap,
-    width="stretch",
-)
+heatmap_tab, comparison_tab = st.tabs(["Heatmap", "Compare two years"])
+with heatmap_tab:
+    st.plotly_chart(fig_heatmap, width="stretch")
+with comparison_tab:
+    if len(years) < 2:
+        st.info("Select at least two release cohorts in the global filter to compare years.")
+    else:
+        left_year, right_year = st.columns(2)
+        defaults = [year for year in (2021, 2024) if year in years]
+        first_default = defaults[0] if len(defaults) == 2 else years[0]
+        second_default = defaults[1] if len(defaults) == 2 else years[-1]
+        with left_year:
+            first_year = st.selectbox("First year", years, index=years.index(first_default), key="genre_compare_first")
+        with right_year:
+            second_year = st.selectbox("Second year", years, index=years.index(second_default), key="genre_compare_second")
+        if first_year == second_year:
+            st.info("Choose two different years.")
+        else:
+            first = visible_stats.loc[visible_stats["release_year"].eq(first_year), ["genre", "zero_pct", "games"]]
+            second = visible_stats.loc[visible_stats["release_year"].eq(second_year), ["genre", "zero_pct", "games"]]
+            pair = first.merge(second, on="genre", suffixes=("_first", "_second"))
+            if pair.empty:
+                st.info("No selected genres have games in both years.")
+            else:
+                fig_compare = go.Figure()
+                for row in pair.itertuples(index=False):
+                    fig_compare.add_trace(go.Scatter(
+                        x=[row.zero_pct_first, row.zero_pct_second], y=[row.genre, row.genre],
+                        mode="lines", line=dict(color="#708294", width=2), showlegend=False, hoverinfo="skip",
+                    ))
+                for year, suffix, color in [(first_year, "first", "#58A6D9"), (second_year, "second", "#E58C62")]:
+                    fig_compare.add_trace(go.Scatter(
+                        x=pair[f"zero_pct_{suffix}"], y=pair["genre"],
+                        customdata=pair[f"games_{suffix}"], mode="markers", name=str(year),
+                        marker=dict(color=color, size=11),
+                        hovertemplate="%{y}<br>Year: " + str(year) + "<br>Zero-review rate: %{x:.2f}%<br>Games: %{customdata:,}<extra></extra>",
+                    ))
+                fig_compare.update_layout(title="Zero-review rate by genre", xaxis=dict(title="Games with zero reviews (%)", range=[0, 100]), yaxis_title="Genre", height=max(320, 55 * len(pair) + 120))
+                st.plotly_chart(fig_compare, width="stretch")
+                st.caption("Each rate uses games with that genre in that year. Genre labels overlap; small groups can produce unstable rates. Cohorts have different time to accumulate reviews.")
 
 if is_gap:
     st.info(

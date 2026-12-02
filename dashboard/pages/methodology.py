@@ -160,6 +160,65 @@ st.divider()
 # 3. POPULATION AND DATA COVERAGE
 # ============================================================
 
+st.markdown("#### Original dataset snapshot")
+st.caption(
+    "These facts describe the original local Parquet snapshot before "
+    "dashboard filters. The public source may have changed since this "
+    "snapshot was obtained; its collection date has not been verified."
+)
+snapshot_a, snapshot_b, snapshot_c = st.columns(3)
+snapshot_a.metric("Rows", "124,146")
+snapshot_b.metric("Columns", "41")
+snapshot_c.metric("Unique Steam appIDs", "124,146")
+st.markdown("""
+- **Missing or duplicate appIDs:** 0 in the original snapshot.
+- **File size:** 190,863,511 bytes (approximately 182.0 MiB).
+- **Fields include:** game identity, release date, price, review counts,
+  platform support, genres, developers, publishers, and descriptions.
+- **Platform support:** 124,102 Windows, 21,486 macOS, and 15,888 Linux
+  records. A game can support more than one platform.
+- **Local source file:** `data/raw/steam_source.parquet`.
+""")
+with st.expander("Original dataset columns and snapshot identifier"):
+    st.markdown("""
+    `appID`, `name`, `release_date`, `estimated_owners`, `peak_ccu`,
+    `required_age`, `price`, `dlc_count`, `detailed_description`,
+    `short_description`, `supported_languages`, `full_audio_languages`,
+    `reviews`, `header_image`, `website`, `support_url`, `support_email`,
+    `windows`, `mac`, `linux`, `metacritic_score`, `metacritic_url`,
+    `user_score`, `positive`, `negative`, `score_rank`, `achievements`,
+    `recommendations`, `notes`, `average_playtime_forever`,
+    `average_playtime_2weeks`, `median_playtime_forever`,
+    `median_playtime_2weeks`, `developers`, `publishers`, `categories`,
+    `genres`, `tags`, `screenshots`, `movies`, `packages`.
+
+    **SHA-256:** `b0f0ce4daa75a44cefdf97935d4d46ce0b8a52dd798deaf09352b0a4d1bbfad5`
+    """)
+st.divider()
+
+st.markdown("#### Dashboard data sources")
+st.markdown("""
+The dashboard reads these prepared files from `data/processed/`. Charts
+calculate their displayed values from the relevant data and current filters.
+
+| Dashboard page | Main data file | Data displayed |
+|---|---|---|
+| Steam Catalog | `dashboard_explorer_games.parquet` | Games, releases, genres, source reviews, platforms, developers, and publishers. |
+| Game Explorer | `dashboard_explorer_games.parquet` | Searchable game records and distributions. Game details can also load enriched data. |
+| Genre Analysis | `dashboard_explorer_games.parquet` | Genre memberships, releases, source reviews, developers, and publishers. |
+| Market Overview | `dashboard_full_games.parquet` | Release counts, review distributions, and genre comparisons. Game Inspector can also load enriched data. |
+| Review Concentration | `dashboard_full_games.parquet` | Source reviews used for review shares, Lorenz curves, and Gini coefficients. Game Inspector can also load enriched data. |
+| Genre Research | `dashboard_full_games.parquet` | Genre, cohort, and source-review comparisons. Game Inspector can also load enriched data. |
+| Price & Reviews | `dashboard_enriched_games.parquet` | Enriched sample prices, API reviews, positivity, and sampling weights. |
+| Methodology | `dashboard_full_games.parquet` and `dashboard_enriched_games.parquet` | Population and sample coverage, source comparisons, and diagnostics. Key findings are a fixed summary of validated results. |
+| Global release-year filter | `dashboard_explorer_games.parquet` | Available release years in the sidebar. |
+""")
+st.caption(
+    "Source review counts and API review counts are separate measurements "
+    "and may differ. The findings summary below uses a fixed research scope."
+)
+st.divider()
+
 st.subheader("2. Data Availability Explorer")
 
 st.markdown(
@@ -352,11 +411,9 @@ for year in years:
         & sample_year["sample_weight"].gt(0)
     ]
 
-    estimated_reviews = float(
-        (
-            valid_weighted["source_reviews"]
-            * valid_weighted["sample_weight"]
-        ).sum()
+    estimated_reviews = (
+        float((valid_weighted["source_reviews"] * valid_weighted["sample_weight"]).sum())
+        if not valid_weighted.empty else np.nan
     )
 
     estimated_pct = (
@@ -398,7 +455,26 @@ fig_sampling.update_layout(
 )
 fig_sampling.update_xaxes(type="category")
 
-st.plotly_chart(fig_sampling, width="stretch")
+bar_tab, dot_tab = st.tabs(["Estimate ratio", "Population and estimate"])
+with bar_tab:
+    st.plotly_chart(fig_sampling, width="stretch")
+with dot_tab:
+    sampled = sampling_audit.loc[sampling_audit["Weighted sample estimate"].notna()].copy()
+    missing_years = sampling_audit.loc[sampling_audit["Weighted sample estimate"].isna(), "Year"].tolist()
+    if sampled.empty:
+        st.info("No sampled games with valid weights are available for the selected cohorts.")
+    else:
+        dots = go.Figure()
+        for column, label, color in [("Actual source reviews", "Population review total", "#58A6D9"), ("Weighted sample estimate", "Weighted sample estimate", "#E58C62")]:
+            dots.add_trace(go.Scatter(
+                x=sampled[column], y=sampled["Year"].astype(str), mode="markers", name=label,
+                marker=dict(color=color, size=10), customdata=sampled["Sampled games"],
+                hovertemplate="Year: %{y}<br>Reviews: %{x:,.0f}<br>Sampled games: %{customdata:,}<extra>%{fullData.name}</extra>",
+            ))
+        dots.update_layout(title="Population reviews and weighted sample estimates", xaxis_title="Original-source review total", yaxis_title="Release cohort", height=max(300, 45 * len(sampled) + 140))
+        st.plotly_chart(dots, width="stretch")
+    if missing_years:
+        st.caption("No valid weighted sample for: " + ", ".join(map(str, missing_years)) + ". These years have no estimate.")
 
 st.caption(
     "The numerator uses original-source review counts "

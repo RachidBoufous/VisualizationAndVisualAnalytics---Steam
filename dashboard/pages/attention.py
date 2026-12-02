@@ -360,10 +360,31 @@ fig_lorenz.update_layout(
     margin=dict(t=60, b=90),
 )
 
-st.plotly_chart(
-    fig_lorenz,
-    width="stretch",
-)
+lorenz_tab, share_tab = st.tabs(["Lorenz curve", "Review shares"])
+with lorenz_tab:
+    st.plotly_chart(fig_lorenz, width="stretch")
+with share_tab:
+    if not np.isfinite(baseline_gini):
+        st.info("Review shares are unavailable because this cohort has no recorded reviews.")
+    else:
+        top_one = top_review_share(reviews, 1)
+        top_ten = top_review_share(reviews, 10)
+        shares = [top_one, top_ten - top_one, 100 - top_ten]
+        labels = ["Top 1%", "Next 9%", "Remaining 90%"]
+        fig_shares = go.Figure()
+        for label, share, color in zip(labels, shares, ["#E58C62", "#E5B65C", "#58A6D9"]):
+            fig_shares.add_trace(go.Bar(
+                y=[str(primary_year)], x=[share], name=label,
+                orientation="h", marker_color=color,
+                hovertemplate="%{fullData.name}<br>Review share: %{x:.2f}%<extra></extra>",
+            ))
+        fig_shares.update_layout(
+            barmode="stack", height=280, xaxis=dict(range=[0, 100], title="Share of recorded reviews (%)"),
+            yaxis_title="Release cohort", legend_title="Ranked games",
+            title="How are recorded reviews distributed across games?",
+        )
+        st.plotly_chart(fig_shares, width="stretch")
+        st.caption("Groups are non-overlapping. Shares use fractional boundary weighting for exact 1% and 10% thresholds. This view describes the original cohort before exclusion.")
 
 st.caption(
     "Curves are drawn from the full game populations. "

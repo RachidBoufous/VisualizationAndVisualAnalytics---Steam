@@ -649,10 +649,28 @@ else:
             height=460,
         )
 
-        st.plotly_chart(
-            fig_ecdf,
-            width="stretch",
-        )
+        ecdf_tab, profile_tab = st.tabs(["Review distributions", "Genre profile"])
+        with ecdf_tab:
+            st.plotly_chart(fig_ecdf, width="stretch")
+        with profile_tab:
+            profile = go.Figure()
+            categories = ["Zero reviews", "1–9 reviews", "10–99 reviews", "100+ reviews"]
+            for label, population, color in [(genre_a, a_games, BLUE), (genre_b, b_games, ORANGE)]:
+                counts = population["source_reviews"]
+                shares = [counts.eq(0).mean(), counts.between(1, 9).mean(), counts.between(10, 99).mean(), counts.ge(100).mean()]
+                percentages = [100 * share for share in shares]
+                profile.add_trace(go.Scatterpolar(
+                    r=percentages + percentages[:1], theta=categories + categories[:1],
+                    mode="lines+markers", name=f"{label} (n={len(population):,})",
+                    line=dict(color=color, width=3),
+                    hovertemplate="%{theta}<br>Share of genre games: %{r:.1f}%<extra>%{fullData.name}</extra>",
+                ))
+            profile.update_layout(
+                title="Recorded review-count profile", height=480,
+                polar=dict(radialaxis=dict(range=[0, 100], ticksuffix="%")),
+            )
+            st.plotly_chart(profile, width="stretch")
+            st.caption("Each axis is the share of games in one non-overlapping review-count band within that genre. Genre groups can overlap. Review counts are cumulative snapshots; axis order affects the shape.")
 
         st.caption(
             f"{overlap:,} games belong to both selected "

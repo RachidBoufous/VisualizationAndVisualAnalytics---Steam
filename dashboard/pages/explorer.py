@@ -35,6 +35,7 @@ from components.game_details import (
 )
 from core.data import load_enriched_games
 from components.game_profile import render_game_profile
+from components.description_view import render_description_analysis
 from components.reception_brush import render_reception_brush
 from components.studio_platforms import render_studio_platforms
 from core.drilldown import (
@@ -840,6 +841,8 @@ else:
 
 st.divider()
 
+
+render_description_analysis(base, selected_genre, selected_month, imported)
 
 # ============================================================
 # 7. SEARCHABLE GAME TABLE

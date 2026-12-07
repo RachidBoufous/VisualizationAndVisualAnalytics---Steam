@@ -18,6 +18,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from core.explorer import filter_explorer
+from core.platform_trends import platform_release_trends
 from core.universe_trends import (
     MONTHS,
     genre_rank_series,
@@ -126,10 +127,11 @@ def render_universe_trends(
     }
 
 
-    tab_ranks, tab_months, tab_weekdays = st.tabs([
+    tab_ranks, tab_months, tab_weekdays, tab_platforms = st.tabs([
         "Genre ranking evolution",
         "Monthly seasonality",
         "Weekday release patterns",
+        "Platform support over time",
     ])
 
     # ========================================================
@@ -580,3 +582,26 @@ def render_universe_trends(
             "recorded release dates. They are not "
             "the days with the most players or sales. Some source dates may be approximate or placeholders, which can affect weekday patterns."
         )
+
+
+    # Platform support is compared across all globally selected years.
+    with tab_platforms:
+        st.markdown("#### How has platform support varied across release cohorts?")
+        st.caption("Compare the number or share of releases reporting support for each operating system in the saved dataset.")
+        measure = st.radio("Platform measure", ["Share of releases (%)", "Number of games"], horizontal=True, key="uni_platform_trend_measure")
+        platform_pool = filter_explorer(base, genre=selected_genre, month=selected_month, include_playtests=True)
+        trend = platform_release_trends(platform_pool, years)
+        figure = go.Figure()
+        for name, color in [("Windows", "#58A6D9"), ("macOS", "#E5B65C"), ("Linux", "#25B8A5")]:
+            series = trend.loc[trend["platform"].eq(name)].sort_values("year")
+            y = series["share_pct"] if measure.startswith("Share") else series["games"]
+            custom = np.column_stack([series["games"].to_numpy(dtype=float), series["cohort_games"].to_numpy(dtype=float)])
+            figure.add_trace(go.Scatter(x=series["year"], y=y, mode="lines+markers", name=name, line=dict(color=color, width=3), marker=dict(size=7), connectgaps=False, customdata=custom, hovertemplate="<b>" + name + "</b><br>Release year: %{x}<br>Value: %{y:,.1f}" + ("%" if measure.startswith("Share") else " games") + "<br>Games supporting OS: %{customdata[0]:,.0f}<br>Games in cohort: %{customdata[1]:,.0f}<extra></extra>"))
+        figure.update_layout(xaxis_title="Release cohort", yaxis_title=measure, height=470, legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom"), margin=dict(l=50, r=20, t=55, b=55))
+        if measure.startswith("Share"):
+            figure.update_yaxes(range=[0, 100], ticksuffix="%")
+        st.plotly_chart(figure, width="stretch")
+        st.caption("Percentages use all games in each filtered release cohort as the denominator. Operating systems overlap: a game can support multiple systems. The selected genre and month apply; the local year selection is omitted to show the trend. Global cohort filters still apply.")
+        st.caption("These are support flags in the dataset snapshot, grouped by release year—not a history of when support was added, player counts, or OS market share. Missing platform flags were filled as unsupported during preparation, so availability may be understated; recent cohorts can be incomplete.")
+        with st.expander("View platform counts and denominators"):
+            st.dataframe(trend.loc[trend["games"].notna()].round(1), hide_index=True, width="stretch")

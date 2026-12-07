@@ -54,6 +54,7 @@ def load_data():
         "likely_playtest", "source_reviews",
         "source_positive_pct", "peak_ccu",
         "header_image", "short_description",
+        "windows", "mac", "linux",
     ]
 
     return pd.read_parquet(DATA_PATH, columns=columns)

@@ -18,6 +18,7 @@ import pandas as pd
 import streamlit as st
 
 from components.ui import download_table
+from components.live_game import render_live_game
 
 
 def format_genres(value):
@@ -194,7 +195,7 @@ def show_enriched_details(game, enriched_games):
 
     a, b, c = st.columns(3)
 
-    a.metric("Current API price", price_text)
+    a.metric("Saved API price", price_text)
     b.metric("API reviews", reviews)
     c.metric("Positive reviews", positivity_text)
 
@@ -348,5 +349,8 @@ def render_game_inspector(
                 selected_game,
                 enriched_games,
             )
+        st.divider()
+        render_live_game(selected_game, key_prefix=key_prefix)
 
     return selected_game
+

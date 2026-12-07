@@ -34,6 +34,7 @@ from components.game_details import (
     format_genres,
 )
 from core.data import load_enriched_games
+from components.game_profile import render_game_profile
 from components.reception_brush import render_reception_brush
 from components.studio_platforms import render_studio_platforms
 from core.drilldown import (
@@ -926,60 +927,8 @@ else:
         ]
 
         st.markdown("### Selected Game")
-
         with st.container(border=True):
-            show_source_details(selected_game)
-
-            st.divider()
-            st.markdown("#### Additional catalog metadata")
-
-            a, b, c = st.columns(3)
-
-            a.markdown(
-                "**Developer(s)**\n\n"
-                + list_text(
-                    selected_game["developer_list"]
-                )
-            )
-
-            b.markdown(
-                "**Publisher(s)**\n\n"
-                + list_text(
-                    selected_game["publisher_list"]
-                )
-            )
-
-            c.markdown(
-                "**Estimated owners**\n\n"
-                + str(
-                    selected_game["estimated_owners"]
-                )
-            )
-
-            st.markdown(
-                "**Platform support:** "
-                + ", ".join(
-                    name for name, col in [
-                        ("Windows", "windows"),
-                        ("macOS", "mac"),
-                        ("Linux", "linux"),
-                    ]
-                    if bool(selected_game[col])
-                )
-            )
-
-            st.caption(
-                "Owner figures are estimated ranges, "
-                "not exact sales totals. Reported peak "
-                "CCU is not an annual player ranking."
-            )
-
-            st.divider()
-
-            show_enriched_details(
-                selected_game,
-                load_enriched_games(),
-            )
+            render_game_profile(selected_game, load_enriched_games())
 
     else:
         st.info(
